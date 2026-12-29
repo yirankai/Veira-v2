@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '@/components/AppShell'
@@ -8,6 +8,7 @@ import {
   extendOrCheckoutFn,
   getMyLivePassFn,
 } from '@/features/checkin/checkin.functions'
+import { redeemGymInviteFn } from '@/features/invites/invites.functions'
 import { savePushSubscriptionFn } from '@/features/push/push.functions'
 import { formatManilaTime, formatPhp, type FloorStanding } from '@/lib/standing'
 
@@ -51,6 +52,12 @@ function MemberLivePassPage() {
   const [pushBusy, setPushBusy] = useState(false)
   const [pushNote, setPushNote] = useState<string | null>(null)
 
+  // Optional join-a-gym invite redemption state
+  const [inviteCode, setInviteCode] = useState('')
+  const [joining, setJoining] = useState(false)
+  const [joinError, setJoinError] = useState<string | null>(null)
+  const [joinSuccess, setJoinSuccess] = useState<string | null>(null)
+
   const passQuery = useQuery({
     queryKey: ['member-live-pass'],
     queryFn: () => getMyLivePassFn(),
@@ -58,10 +65,11 @@ function MemberLivePassPage() {
   })
 
   const data = passQuery.data
-  const standing: FloorStanding = data?.standing.standing ?? 'paid'
-  const hasPass = Boolean(data?.profile?.full_name || data?.membership?.memberCode)
+  const hasGym = data?.hasGym ?? true
+  const standing: FloorStanding = data?.standing?.standing ?? 'paid'
+  const hasPass = Boolean(hasGym && (data?.profile?.full_name || data?.membership?.memberCode))
   const arcColor = hasPass ? STANDING_HEX[standing] : '#6B7280'
-  const gcashNumber = data?.gym.gcashNumber || ''
+  const gcashNumber = data?.gym?.gcashNumber || ''
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -69,6 +77,32 @@ function MemberLivePassPage() {
       setPushEnabled(Notification.permission === 'granted')
     }
   }, [])
+
+  const handleJoinGym = async (e: FormEvent) => {
+    e.preventDefault()
+    if (inviteCode.trim().length < 4) {
+      setJoinError('Enter the invite code from your gym owner.')
+      return
+    }
+    setJoining(true)
+    setJoinError(null)
+    setJoinSuccess(null)
+    try {
+      const res = await redeemGymInviteFn({ data: { code: inviteCode.trim() } })
+      setInviteCode('')
+      setJoinSuccess(`Joined ${res.gymName}.`)
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['member-live-pass'] }),
+        qc.invalidateQueries({ queryKey: ['member-floor-pulse'] }),
+        qc.invalidateQueries({ queryKey: ['member-buddies'] }),
+        qc.invalidateQueries({ queryKey: ['veira-me'] }),
+      ])
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : 'Unable to redeem invite code.')
+    } finally {
+      setJoining(false)
+    }
+  }
 
   const handleCopyGcash = async () => {
     if (!gcashNumber) return
@@ -170,25 +204,59 @@ function MemberLivePassPage() {
   const initials = getInitials(data?.profile?.nickname || data?.profile?.full_name)
   const isPending = standing === 'pending_verification'
   const showReminder =
-    (standing === 'overdue' || standing === 'grace') ||
-    Boolean(data?.recentPings && data.recentPings.length > 0)
+    hasGym &&
+    ((standing === 'overdue' || standing === 'grace') ||
+      Boolean(data?.recentPings && data.recentPings.length > 0))
 
   return (
     <AppShell
       role="member"
-      gymName={data?.gym.name}
-      gymSlug={data?.gym.slug}
+      gymName={data?.gym?.name}
+      gymSlug={data?.gym?.slug}
       userName={data?.profile?.nickname || data?.profile?.full_name}
     >
       <div className="mx-auto max-w-md space-y-4 pt-1">
+        {/* Optional Join a Gym Card (shown only when user has not joined a gym yet) */}
+        {!passQuery.isLoading && !hasGym && (
+          <form onSubmit={handleJoinGym} className="fc-card space-y-3 rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="fc-display text-sm">Join a Gym</h2>
+              <span className="text-[11px]" style={{ color: 'var(--fc-ink-soft)' }}>
+                Optional
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+                placeholder="Invite code (e.g. IRO-LTQ9TU)"
+                className="flex-1 rounded-xl border border-[var(--fc-rule)] bg-black/40 px-3 py-2 font-mono text-xs font-semibold tracking-wider uppercase text-[var(--fc-ink)] outline-none placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder:text-[var(--fc-ink-faint)]"
+              />
+              <button
+                type="submit"
+                disabled={joining || inviteCode.trim().length < 4}
+                className="fc-action-btn px-4 py-2 text-xs font-bold whitespace-nowrap disabled:opacity-50"
+              >
+                {joining ? 'Joining…' : 'Join'}
+              </button>
+            </div>
+            {joinError && (
+              <p className="text-xs text-red-300">{joinError}</p>
+            )}
+            {joinSuccess && (
+              <p className="text-xs text-emerald-300">{joinSuccess}</p>
+            )}
+          </form>
+        )}
+
         {/* Hero Live Pass Card */}
         <div className="fc-card relative overflow-hidden rounded-2xl p-5 text-center">
-
           <div
             className="relative mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]"
             style={{ color: 'var(--fc-ink-soft)' }}
           >
-            <span className="font-mono">{data?.membership.memberCode || '—'}</span>
+            <span className="font-mono">{data?.membership?.memberCode || '—'}</span>
             <ManilaLiveClock
               className="font-mono tabular-nums"
               style={{ color: 'var(--fc-ink)' }}
@@ -231,10 +299,23 @@ function MemberLivePassPage() {
           <h1 className="fc-display relative mt-3 text-[21px]">{displayName}</h1>
 
           <div className="relative mt-1.5 flex justify-center">
-            <LivePassBadge
-              standing={standing}
-              daysPastDue={data?.standing.daysPastDue ?? 0}
-            />
+            {hasGym ? (
+              <LivePassBadge
+                standing={standing}
+                daysPastDue={data?.standing?.daysPastDue ?? 0}
+              />
+            ) : (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold"
+                style={{
+                  color: 'var(--fc-ink-soft)',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid var(--fc-rule)',
+                }}
+              >
+                No gym yet
+              </span>
+            )}
           </div>
 
           <div className="fc-lit-rule my-4" />
@@ -250,8 +331,10 @@ function MemberLivePassPage() {
                   {formatManilaTime(data.activeCheckin.expires_at)}
                 </span>
               </>
-            ) : (
+            ) : hasGym ? (
               'Not checked in today'
+            ) : (
+              'Join a gym above to unlock check-ins'
             )}
           </p>
 
@@ -289,13 +372,21 @@ function MemberLivePassPage() {
                   {busyAction === 'checkout' ? 'Checking out…' : 'Check Out'}
                 </button>
               </div>
-            ) : (
+            ) : hasGym ? (
               <Link
                 to="/member/scan"
                 className="fc-action-btn block w-full py-3 text-center text-xs font-bold"
               >
                 Scan Entrance QR to Check In
               </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="fc-action-btn block w-full py-3 text-center text-xs font-bold opacity-40"
+              >
+                Scan Entrance QR to Check In
+              </button>
             )}
           </div>
 
@@ -332,22 +423,28 @@ function MemberLivePassPage() {
             </div>
             <div className="flex items-center justify-between px-4 py-3">
               <span style={{ color: 'var(--fc-ink-soft)' }}>GCash</span>
-              <button
-                type="button"
-                onClick={() => void handleCopyGcash()}
-                className="flex items-center gap-2 font-mono text-[12px] font-semibold"
-              >
-                <span>{gcashNumber || 'Not set'}</span>
-                <span
-                  className="rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold"
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid var(--fc-rule)',
-                  }}
+              {gcashNumber ? (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyGcash()}
+                  className="flex items-center gap-2 font-mono text-[12px] font-semibold"
                 >
-                  {copiedGcash ? 'Copied' : 'Copy'}
+                  <span>{gcashNumber}</span>
+                  <span
+                    className="rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold"
+                    style={{
+                      background: 'rgba(255,255,255,0.06)',
+                      border: '1px solid var(--fc-rule)',
+                    }}
+                  >
+                    {copiedGcash ? 'Copied' : 'Copy'}
+                  </span>
+                </button>
+              ) : (
+                <span className="text-[12px]" style={{ color: 'var(--fc-ink-soft)' }}>
+                  —
                 </span>
-              </button>
+              )}
             </div>
             <div className="flex items-center justify-between px-4 py-3">
               <span style={{ color: 'var(--fc-ink-soft)' }}>Bound Phone</span>
@@ -386,9 +483,9 @@ function MemberLivePassPage() {
         {/* Full-width Submit GCash Reference CTA */}
         <button
           type="button"
-          disabled={isPending}
+          disabled={!hasGym || isPending}
           onClick={() => setProofOpen(true)}
-          className="fc-action-btn w-full py-3.5 text-sm font-bold disabled:opacity-60"
+          className="fc-action-btn w-full py-3.5 text-sm font-bold disabled:opacity-40"
         >
           {isPending ? 'Proof Submitted · Awaiting Check' : 'Submit GCash Reference'}
         </button>
@@ -458,17 +555,19 @@ function MemberLivePassPage() {
         </div>
       </div>
 
-      <PaymentProofModal
-        isOpen={proofOpen}
-        onClose={() => setProofOpen(false)}
-        onSubmitted={() => {
-          setNotice('Payment proof submitted! Your standing is now Pending Verification.')
-          void qc.invalidateQueries({ queryKey: ['member-live-pass'] })
-        }}
-        defaultAmountPhp={data?.membership.monthlyAmountPhp ?? 650}
-        gcashAccountName={data?.gym.gcashAccountName}
-        gcashNumber={data?.gym.gcashNumber}
-      />
+      {hasGym && (
+        <PaymentProofModal
+          isOpen={proofOpen}
+          onClose={() => setProofOpen(false)}
+          onSubmitted={() => {
+            setNotice('Payment proof submitted! Your standing is now Pending Verification.')
+            void qc.invalidateQueries({ queryKey: ['member-live-pass'] })
+          }}
+          defaultAmountPhp={data?.membership?.monthlyAmountPhp ?? 650}
+          gcashAccountName={data?.gym?.gcashAccountName}
+          gcashNumber={data?.gym?.gcashNumber}
+        />
+      )}
     </AppShell>
   )
 }

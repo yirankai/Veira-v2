@@ -375,8 +375,26 @@ export const extendOrCheckoutFn = createServerFn({ method: 'POST' })
 export const getMyLivePassFn = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const membership = assertGymRole(context.membership, ['member', 'staff', 'owner'])
     const admin = createAdminSupabase()
+    if (!context.membership) {
+      const { data: profile } = await admin
+        .from('profiles')
+        .select('full_name, nickname, avatar_path')
+        .eq('id', context.userId)
+        .maybeSingle()
+
+      return {
+        hasGym: false as const,
+        profile,
+        membership: null,
+        gym: null,
+        standing: null,
+        activeCheckin: null,
+        pendingPayment: null,
+        recentPings: [] as { id: string; message: string; sent_at: string }[],
+      }
+    }
+    const membership = assertGymRole(context.membership, ['member', 'staff', 'owner'])
 
     const [{ data: profile }, { data: activeCheckin }, { data: pendingPayment }, { data: recentPings }] =
       await Promise.all([
@@ -417,6 +435,7 @@ export const getMyLivePassFn = createServerFn({ method: 'GET' })
     })
 
     return {
+      hasGym: true as const,
       profile,
       membership: {
         id: membership.id,

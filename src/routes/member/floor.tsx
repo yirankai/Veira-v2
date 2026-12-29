@@ -51,6 +51,20 @@ function MemberFloorPulsePage() {
   return (
     <AppShell role="member" gymName={d?.gymName} gymSlug={d?.gymSlug}>
       <div className="mx-auto max-w-md space-y-4 pt-1">
+        {d && d.hasGym === false && (
+          <div className="fc-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
+            <span style={{ color: 'var(--fc-ink-soft)' }}>
+              Not in a gym yet.
+            </span>
+            <Link
+              to="/member"
+              className="font-semibold underline underline-offset-2"
+              style={{ color: 'var(--heat-80)' }}
+            >
+              Join with code
+            </Link>
+          </div>
+        )}
         {/* Hero Crowd Pulse Card */}
         <div className="fc-card relative overflow-hidden rounded-2xl p-5">
 

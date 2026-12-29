@@ -149,11 +149,16 @@ export const redeemGymInviteFn = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const admin = createAdminSupabase()
     const normalizedCode = data.code.trim().toUpperCase().replace(/\s+/g, '')
+    const compactCode = normalizedCode.replace(/[^A-Z0-9]/g, '')
+    const candidates = new Set<string>([normalizedCode])
+    if (compactCode.length >= 6) {
+      candidates.add(`${compactCode.slice(0, -6)}-${compactCode.slice(-6)}`)
+    }
 
     const { data: invite, error: findErr } = await admin
       .from('gym_invites')
       .select('id, gym_id, code, role, expires_at, redeemed_at, gyms(name, slug)')
-      .eq('code', normalizedCode)
+      .in('code', Array.from(candidates))
       .maybeSingle()
 
     if (findErr) {

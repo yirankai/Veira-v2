@@ -49,6 +49,17 @@ function safeDisplayName(profile?: { nickname?: string | null; full_name?: strin
 export const listBuddiesFn = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    if (!context.membership) {
+      return {
+        hasGym: false as const,
+        myMembershipId: null as string | null,
+        myMemberCode: null as string | null,
+        accepted: [] as BuddySummary[],
+        incoming: [] as BuddySummary[],
+        outgoing: [] as BuddySummary[],
+        blocked: [] as BuddySummary[],
+      }
+    }
     const me = assertGymRole(context.membership, ['member', 'staff', 'owner'])
     const admin = createAdminSupabase()
 
@@ -126,8 +137,9 @@ export const listBuddiesFn = createServerFn({ method: 'GET' })
     }
 
     return {
-      myMembershipId: me.id,
-      myMemberCode: me.member_code,
+      hasGym: true as const,
+      myMembershipId: me.id as string | null,
+      myMemberCode: me.member_code as string | null,
       accepted,
       incoming,
       outgoing,

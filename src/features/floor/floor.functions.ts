@@ -217,6 +217,7 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
 
 export interface MemberFloorPulse {
   gymName: string
+  hasGym?: boolean
   gymSlug: string
   insideNow: number
   crowdLevel: 'quiet' | 'moderate' | 'busy'
@@ -229,6 +230,19 @@ export interface MemberFloorPulse {
 export const getMemberFloorPulseFn = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<MemberFloorPulse> => {
+    if (!context.membership) {
+      return {
+        hasGym: false,
+        gymName: '',
+        gymSlug: '',
+        insideNow: 0,
+        crowdLevel: 'quiet',
+        todayTotal: 0,
+        focusCounts: { upper: 0, lower: 0, cardio: 0, full_body: 0 },
+        taggedTotal: 0,
+        updatedAt: new Date().toISOString(),
+      }
+    }
     const member = assertGymRole(context.membership, ['member', 'staff', 'owner'])
     const admin = createAdminSupabase()
     const now = new Date()
@@ -298,6 +312,7 @@ export const getMemberFloorPulseFn = createServerFn({ method: 'GET' })
       insideNow >= 12 ? 'busy' : insideNow >= 5 ? 'moderate' : 'quiet'
 
     return {
+      hasGym: true,
       gymName: member.gyms.name,
       gymSlug: member.gyms.slug,
       insideNow,

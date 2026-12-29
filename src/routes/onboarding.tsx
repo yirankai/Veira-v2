@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { Input, Label, TextField, Checkbox } from '@heroui/react'
-import { Camera, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
+import { Camera, ShieldCheck, Smartphone } from 'lucide-react'
 import { VeiraLogo } from '@/components/VeiraLogo'
 import { PrivacyNoticeModal } from '@/components/PrivacyNoticeModal'
 import { getOrCreateDeviceToken } from '@/lib/device-token'
 import { PRIVACY_VERSION } from '@/lib/schemas'
-import { completeOnboardingFn, getMeFn } from '@/features/onboarding/onboarding.functions'
-import { redeemGymInviteFn } from '@/features/invites/invites.functions'
+import { completeOnboardingFn } from '@/features/onboarding/onboarding.functions'
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
 
 export const Route = createFileRoute('/onboarding')({
@@ -17,14 +15,7 @@ export const Route = createFileRoute('/onboarding')({
 
 function OnboardingPage() {
   const navigate = useNavigate()
-  const meQuery = useQuery({
-    queryKey: ['veira-me'],
-    queryFn: () => getMeFn(),
-    retry: false,
-  })
-  const needsInvite = !meQuery.isLoading && !meQuery.data?.membership
 
-  const [inviteCode, setInviteCode] = useState('')
   const [fullName, setFullName] = useState('')
   const [nickname, setNickname] = useState('')
   const [phone, setPhone] = useState('')
@@ -64,11 +55,6 @@ function OnboardingPage() {
     e.preventDefault()
     setError(null)
 
-    if (needsInvite && inviteCode.trim().length < 4) {
-      setError('Enter the invite code from your gym owner to continue.')
-      return
-    }
-
     if (!privacyAccepted) {
       setError('Please accept the R.A. 10173 Privacy Notice to continue.')
       return
@@ -76,14 +62,6 @@ function OnboardingPage() {
 
     setSubmitting(true)
     try {
-      let redeemedRole: 'member' | 'staff' | 'owner' | null = null
-      if (needsInvite) {
-        const inviteRes = await redeemGymInviteFn({
-          data: { code: inviteCode.trim() },
-        })
-        redeemedRole = inviteRes.role
-      }
-
       const deviceToken = await getOrCreateDeviceToken()
       const res = await completeOnboardingFn({
         data: {
@@ -96,7 +74,7 @@ function OnboardingPage() {
           privacyVersion: PRIVACY_VERSION,
         },
       })
-      const targetRole = redeemedRole ?? res.role
+      const targetRole = res.role
       const targetPath =
         targetRole === 'owner' ? '/owner' : targetRole === 'staff' ? '/staff' : '/member'
       navigate({ to: targetPath as '/member' })
@@ -141,44 +119,14 @@ function OnboardingPage() {
             }}
           >
             <Smartphone className="h-3.5 w-3.5" />
-            {needsInvite ? 'Invite-only gym access' : 'One-time device binding'}
+            One-time device binding
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--fc-ink-soft)' }}>
-            {needsInvite
-              ? 'Enter the invite code from your gym owner, then bind this phone to your membership.'
-              : 'Bind this phone to your membership and review how Veira protects your privacy.'}
+            Bind this phone to your account. You can join a gym anytime from your Live Pass using an owner invite code.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {needsInvite && (
-            <div
-              className="rounded-2xl p-3.5 space-y-1.5"
-              style={{
-                background: 'rgba(255, 84, 13, 0.08)',
-                border: '1px solid rgba(255, 148, 43, 0.28)',
-              }}
-            >
-              <label
-                htmlFor="gym-invite-code"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-                style={{ color: 'var(--heat-80)' }}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                Gym Invite Code *
-              </label>
-              <input
-                id="gym-invite-code"
-                type="text"
-                required
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                placeholder="e.g. IYT-4K9M2B"
-                className="w-full rounded-xl border border-[var(--fc-rule)] bg-black/35 px-3.5 py-2.5 font-mono text-sm font-bold tracking-[0.16em] uppercase text-[var(--fc-ink)] outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--fc-ink-faint)]"
-              />
-            </div>
-          )}
-
           <TextField name="fullName" isRequired value={fullName} onChange={setFullName}>
             <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
               Full name
@@ -306,13 +254,7 @@ function OnboardingPage() {
             className="fc-action-btn flex w-full items-center justify-center gap-2 py-3.5 text-sm font-bold disabled:opacity-60"
           >
             <ShieldCheck className="h-4 w-4" />
-            {submitting
-              ? needsInvite
-                ? 'Joining gym…'
-                : 'Binding phone…'
-              : needsInvite
-                ? 'Redeem Invite & Enter'
-                : 'Bind This Phone & Enter'}
+{submitting ? 'Binding phone…' : 'Continue to Veira'}
           </button>
         </form>
       </div>
