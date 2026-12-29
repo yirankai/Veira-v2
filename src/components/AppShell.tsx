@@ -40,6 +40,7 @@ function getNavItems(role: GymRole, gymSlug: string): NavItem[] {
     return [
       { to: '/member', label: 'Live Pass', icon: QrCode },
       { to: '/member/floor', label: 'Floor', icon: Activity },
+      { to: '/member/buddies', label: 'Buddies', icon: Users },
       { to: '/member/scan', label: 'Scan QR', icon: UserCheck },
     ]
   }
