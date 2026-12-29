@@ -13,7 +13,7 @@ export const Route = createFileRoute('/')({
       }
       if (me.role === 'owner') throw redirect({ to: '/owner' })
       if (me.role === 'staff') throw redirect({ to: '/staff' })
-      if (me.role === 'member') throw redirect({ to: '/member' })
+      throw redirect({ to: '/member' })
     } catch (err) {
       // Allow re-throwing TanStack Router redirects
       if (err && typeof err === 'object' && 'to' in err) {
