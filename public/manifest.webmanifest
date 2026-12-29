@@ -1,13 +1,13 @@
 {
   "name": "Veira",
   "short_name": "Veira",
-  "description": "Digital membership ledger and live floor board for local gyms in Cebu, Philippines.",
+  "description": "Gym Management App for local gyms in Cebu, Philippines.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0a0d12",
-  "theme_color": "#0a0d12",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
   "icons": [
     {
       "src": "/icons/icon-192.png",

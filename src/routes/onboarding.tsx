@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Button, Input, Label, TextField, Checkbox } from '@heroui/react'
+import { Input, Label, TextField, Checkbox } from '@heroui/react'
 import { Camera, ShieldCheck, Smartphone } from 'lucide-react'
+import { VeiraLogo } from '@/components/VeiraLogo'
 import { PrivacyNoticeModal } from '@/components/PrivacyNoticeModal'
 import { getOrCreateDeviceToken } from '@/lib/device-token'
 import { PRIVACY_VERSION } from '@/lib/schemas'
@@ -80,62 +81,118 @@ function OnboardingPage() {
     }
   }
 
+  const inputStyle = {
+    background: 'rgba(0,0,0,0.28)',
+    border: '1px solid var(--fc-rule)',
+    color: 'var(--fc-ink)',
+  }
+
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-10">
-      <div className="rounded-2xl border border-white/10 bg-[#121720] p-6 shadow-xl">
-        <div className="mb-5 space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+      <div className="fc-card rounded-[28px] p-6 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
+        <div className="mb-4 flex items-center gap-3">
+          <VeiraLogo size={34} />
+          <div>
+            <p
+              className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+              style={{ color: 'var(--fc-ink-soft)' }}
+            >
+              Veira
+            </p>
+            <h1 className="fc-display text-[21px] leading-tight">Finish your setup</h1>
+          </div>
+        </div>
+
+        <div className="fc-lit-rule mb-4" />
+
+        <div className="mb-5 space-y-2">
+          <div
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+            style={{
+              background: 'rgba(255, 84, 13, 0.14)',
+              border: '1px solid rgba(255, 148, 43, 0.32)',
+              color: 'var(--heat-80)',
+            }}
+          >
             <Smartphone className="h-3.5 w-3.5" />
             One-time device binding
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Finish your setup</h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--fc-ink-soft)' }}>
             Bind this phone to your membership and review how Veira protects your privacy.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <TextField name="fullName" isRequired value={fullName} onChange={setFullName}>
-            <Label className="text-xs text-slate-300">Full name</Label>
+            <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
+              Full name
+            </Label>
             <Input
               placeholder="Juan dela Cruz"
-              className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+              className="mt-1 w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
+              style={inputStyle}
             />
           </TextField>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField name="nickname" value={nickname} onChange={setNickname}>
-              <Label className="text-xs text-slate-300">Nickname (shown on floor)</Label>
+              <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
+                Nickname (shown on floor)
+              </Label>
               <Input
                 placeholder="Jun"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+                className="mt-1 w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
+                style={inputStyle}
               />
             </TextField>
 
             <TextField name="phone" value={phone} onChange={setPhone}>
-              <Label className="text-xs text-slate-300">Mobile number (private)</Label>
+              <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
+                Mobile number (private)
+              </Label>
               <Input
                 placeholder="0917 000 0000"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+                className="mt-1 w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
+                style={inputStyle}
               />
             </TextField>
           </div>
 
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-4">
+          <div
+            className="rounded-2xl border border-dashed p-4"
+            style={{
+              borderColor: 'var(--fc-rule)',
+              background: 'rgba(255,255,255,0.025)',
+            }}
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-slate-300">
-                  <Camera className="h-5 w-5" />
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-full"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid var(--fc-rule)',
+                    color: 'var(--fc-ink-soft)',
+                  }}
+                >
+                  <Camera className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-white">Selfie (optional)</p>
-                  <p className="text-[11px] text-slate-400">
-                    {avatarPath ? 'Uploaded privately' : 'Helps front desk recognize you quickly'}
+                  <p className="text-xs font-semibold">Selfie (optional)</p>
+                  <p className="text-[11px]" style={{ color: 'var(--fc-ink-soft)' }}>
+                    {avatarPath ? 'Uploaded privately' : 'Helps front desk recognize you'}
                   </p>
                 </div>
               </div>
-              <label className="cursor-pointer rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/15">
-                {uploading ? 'Uploading...' : 'Upload'}
+              <label
+                className="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-85"
+                style={{
+                  background: 'rgba(255,255,255,0.07)',
+                  border: '1px solid var(--fc-rule)',
+                  color: 'var(--fc-ink)',
+                }}
+              >
+                {uploading ? 'Uploading…' : 'Upload'}
                 <input
                   type="file"
                   accept="image/*"
@@ -151,14 +208,21 @@ function OnboardingPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+          <div
+            className="rounded-2xl p-3.5"
+            style={{
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid var(--fc-rule)',
+            }}
+          >
             <Checkbox isSelected={privacyAccepted} onChange={setPrivacyAccepted}>
-              <span className="text-xs text-slate-300">
+              <span className="text-xs leading-relaxed" style={{ color: 'var(--fc-ink-soft)' }}>
                 I accept the{' '}
                 <button
                   type="button"
                   onClick={() => setModalOpen(true)}
-                  className="font-medium text-emerald-400 underline underline-offset-2"
+                  className="font-semibold underline underline-offset-2"
+                  style={{ color: 'var(--heat-80)' }}
                 >
                   R.A. 10173 Privacy Notice
                 </button>{' '}
@@ -168,17 +232,35 @@ function OnboardingPage() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <div
+              className="rounded-2xl px-3.5 py-2.5 text-xs"
+              style={{
+                background: 'rgba(240, 68, 56, 0.14)',
+                border: '1px solid rgba(240, 68, 56, 0.35)',
+                color: '#ffb4ad',
+              }}
+            >
               {error}
             </div>
           )}
 
-          <Button type="submit" variant="primary" className="w-full" isPending={submitting}>
-            <ShieldCheck className="mr-2 h-4 w-4" />
-            Bind This Phone &amp; Enter
-          </Button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="fc-action-btn flex w-full items-center justify-center gap-2 py-3.5 text-sm font-bold disabled:opacity-60"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            {submitting ? 'Binding phone…' : 'Bind This Phone & Enter'}
+          </button>
         </form>
       </div>
+
+      <p
+        className="mt-6 text-center font-mono text-[10px] tracking-[0.12em]"
+        style={{ color: 'var(--fc-ink-faint)' }}
+      >
+        R.A. 10173 privacy-minimized · Veira v0.1.0
+      </p>
 
       <PrivacyNoticeModal
         isOpen={modalOpen}
