@@ -182,11 +182,7 @@ function MemberLivePassPage() {
     >
       <div className="mx-auto max-w-md space-y-4 pt-1">
         {/* Hero Live Pass Card */}
-        <div className="fc-card relative overflow-hidden rounded-[28px] p-5 text-center shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
-          <div
-            className="pointer-events-none absolute left-1/2 top-14 h-44 w-44 -translate-x-1/2 rounded-full opacity-[0.22] blur-3xl"
-            style={{ background: arcColor }}
-          />
+        <div className="fc-card relative overflow-hidden rounded-2xl p-5 text-center">
 
           <div
             className="relative mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]"
@@ -325,7 +321,7 @@ function MemberLivePassPage() {
           >
             Membership &amp; Dues
           </p>
-          <div className="fc-card fc-hairline-list overflow-hidden rounded-[24px] text-[13px]">
+          <div className="fc-card fc-hairline-list overflow-hidden rounded-2xl text-[13px]">
             <div className="flex items-center justify-between px-4 py-3">
               <span style={{ color: 'var(--fc-ink-soft)' }}>Monthly Plan</span>
               <span className="font-semibold tabular-nums">
@@ -400,7 +396,7 @@ function MemberLivePassPage() {
         {/* Polite Reminder Banner */}
         {showReminder && (
           <div
-            className="fc-card rounded-[22px] p-4"
+            className="fc-card rounded-2xl p-4"
             style={{ borderLeft: '3px solid #FF942B' }}
           >
             <p
@@ -439,7 +435,7 @@ function MemberLivePassPage() {
           >
             Your Recent Visits
           </p>
-          <div className="fc-card fc-hairline-list overflow-hidden rounded-[24px] text-[13px]">
+          <div className="fc-card fc-hairline-list overflow-hidden rounded-2xl text-[13px]">
             {data?.activeCheckin ? (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="font-medium">Today · Live Session</span>

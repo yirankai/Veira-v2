@@ -115,7 +115,7 @@ function OnboardingPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <div className="fc-card rounded-[28px] p-6 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
+      <div className="fc-card rounded-2xl p-6">
         <div className="mb-4 flex items-center gap-3">
           <VeiraLogo size={34} />
           <div>

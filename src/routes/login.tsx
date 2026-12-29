@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Button, Input, Label, TextField } from '@heroui/react'
+import { Input, Label, TextField } from '@heroui/react'
 import { ArrowRight, Mail, ShieldCheck, UserPlus } from 'lucide-react'
 import { VeiraLogo } from '@/components/VeiraLogo'
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
@@ -37,7 +37,6 @@ function LoginPage() {
       }
       window.location.assign('/member')
     } catch {
-      // Fallback: full navigation to /member or /onboarding
       window.location.assign('/onboarding')
     }
   }
@@ -54,7 +53,6 @@ function LoginPage() {
       }
     }
 
-    // Handle implicit hash tokens (#access_token=...) if Supabase returns them directly
     if (window.location.hash && window.location.hash.includes('access_token=')) {
       const hashParams = new URLSearchParams(window.location.hash.slice(1))
       const accessToken = hashParams.get('access_token')
@@ -139,23 +137,26 @@ function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="fc-card relative z-10 w-full max-w-md p-7 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <VeiraLogo size={38} />
-          <div>
-            <p className="text-[10px] font-semibold tracking-[0.16em] uppercase" style={{ color: 'var(--fc-ink-soft)' }}>
-              Veira
-            </p>
-            <h1 className="fc-display text-xl tracking-tight">Gym Management App</h1>
-          </div>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-12">
+      <div className="mb-6 flex items-center gap-3">
+        <VeiraLogo size={32} />
+        <div>
+          <p
+            className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
+            Veira
+          </p>
+          <h1 className="fc-display text-xl">
+            {mode === 'signup' ? 'Create member account' : 'Sign in to Veira'}
+          </h1>
         </div>
+      </div>
 
-        <div className="fc-lit-rule mb-5" />
-
+      <div className="fc-card overflow-hidden">
         <div
-          className="mb-5 flex gap-1 rounded-full border p-1"
-          style={{ borderColor: 'var(--fc-rule)', background: 'rgba(255,255,255,0.03)' }}
+          className="flex border-b"
+          style={{ borderColor: 'var(--fc-rule)' }}
         >
           {(
             [
@@ -163,34 +164,48 @@ function LoginPage() {
               ['signup', 'Sign Up'],
               ['magic', 'Magic Link'],
             ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setMode(key)
-                setError(null)
-                setMessage(null)
-              }}
-              className="flex-1 rounded-full py-2 text-xs font-semibold transition-colors"
-              style={{
-                background: mode === key ? 'var(--fc-action)' : 'transparent',
-                color: mode === key ? 'var(--fc-on-action)' : 'var(--fc-ink-soft)',
-              }}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([key, label]) => {
+            const active = mode === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setMode(key)
+                  setError(null)
+                  setMessage(null)
+                }}
+                className="relative flex-1 py-3 text-xs font-semibold transition-colors"
+                style={{
+                  color: active ? 'var(--fc-ink)' : 'var(--fc-ink-soft)',
+                }}
+              >
+                {label}
+                {active && (
+                  <span
+                    className="absolute inset-x-3 bottom-0 h-[2px]"
+                    style={{ background: 'var(--heat-62)' }}
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6">
           <TextField name="email" type="email" isRequired value={email} onChange={setEmail}>
-            <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Email address</Label>
+            <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
+              Email address
+            </Label>
             <Input
               placeholder="you@example.com"
               autoComplete="email"
-              className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
-              style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
+              className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+              style={{
+                borderColor: 'var(--fc-rule)',
+                background: 'var(--fc-ground)',
+                color: 'var(--fc-ink)',
+              }}
             />
           </TextField>
 
@@ -202,12 +217,18 @@ function LoginPage() {
               value={password}
               onChange={setPassword}
             >
-              <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Password</Label>
+              <Label className="text-xs font-medium" style={{ color: 'var(--fc-ink-soft)' }}>
+                Password
+              </Label>
               <Input
                 placeholder="••••••••"
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
-                style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
+                className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+                style={{
+                  borderColor: 'var(--fc-rule)',
+                  background: 'var(--fc-ground)',
+                  color: 'var(--fc-ink)',
+                }}
               />
             </TextField>
           )}
@@ -224,36 +245,38 @@ function LoginPage() {
             </div>
           )}
 
-          <Button
+          <button
             type="submit"
-            variant="primary"
-            className="w-full"
-            isPending={loading}
+            disabled={loading}
+            className="fc-action-btn flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-60"
           >
             {mode === 'magic' ? (
               <>
-                <Mail className="mr-2 h-4 w-4" />
-                Send Magic Link
+                <Mail className="h-4 w-4" />
+                {loading ? 'Sending…' : 'Send Magic Link'}
               </>
             ) : mode === 'signup' ? (
               <>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Create Member Account
+                <UserPlus className="h-4 w-4" />
+                {loading ? 'Creating…' : 'Create Member Account'}
               </>
             ) : (
               <>
-                Sign In
-                <ArrowRight className="ml-2 h-4 w-4" />
+                {loading ? 'Signing in…' : 'Sign In'}
+                <ArrowRight className="h-4 w-4" />
               </>
             )}
-          </Button>
+          </button>
         </form>
-
-        <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px]" style={{ color: 'var(--fc-ink-faint)' }}>
-          <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--heat-80)' }} />
-          R.A. 10173 privacy-minimized · Veira v0.1.0
-        </div>
       </div>
-    </div>
+
+      <p
+        className="mt-5 flex items-center justify-center gap-1.5 text-[11px]"
+        style={{ color: 'var(--fc-ink-faint)' }}
+      >
+        <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--heat-80)' }} />
+        R.A. 10173 privacy-minimized · Veira v0.1.0
+      </p>
+    </main>
   )
 }

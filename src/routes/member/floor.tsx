@@ -52,11 +52,7 @@ function MemberFloorPulsePage() {
     <AppShell role="member" gymName={d?.gymName} gymSlug={d?.gymSlug}>
       <div className="mx-auto max-w-md space-y-4 pt-1">
         {/* Hero Crowd Pulse Card */}
-        <div className="fc-card relative overflow-hidden rounded-[28px] p-5 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
-          <div
-            className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-[0.18] blur-3xl"
-            style={{ background: meta.color }}
-          />
+        <div className="fc-card relative overflow-hidden rounded-2xl p-5">
 
           <div
             className="relative flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]"
@@ -116,7 +112,7 @@ function MemberFloorPulsePage() {
         </div>
 
         {/* Workout Focus · Live (Anonymous Aggregates) */}
-        <div className="fc-card rounded-[24px] p-5 space-y-4">
+        <div className="fc-card rounded-2xl p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p

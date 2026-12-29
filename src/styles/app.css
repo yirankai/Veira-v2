@@ -2,18 +2,18 @@
 @import "@heroui/styles";
 
 :root {
-  /* Veira Graphite (dark, default) */
+  /* Veira Graphite (dark, default) — exact preserved tokens */
   --fc-ground: #0b0c0f;
   --fc-ground-high: #13151b;
   --fc-ground-low: #060709;
-  --fc-raised: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%);
+  --fc-raised: #15171c;
   --fc-raised-solid: #15171c;
-  --fc-nav-bg: rgba(11, 12, 16, 0.82);
+  --fc-nav-bg: #0b0c0f;
   --fc-ink: #f5f6f8;
-  --fc-ink-soft: rgba(245, 246, 248, 0.58);
-  --fc-ink-faint: rgba(245, 246, 248, 0.36);
+  --fc-ink-soft: rgba(245, 246, 248, 0.62);
+  --fc-ink-faint: rgba(245, 246, 248, 0.4);
   --fc-rule: rgba(245, 246, 248, 0.1);
-  --fc-edge: rgba(255, 255, 255, 0.12);
+  --fc-edge: rgba(255, 255, 255, 0.14);
   --fc-action: #ffffff;
   --fc-on-action: #0a0b0d;
 
@@ -35,17 +35,17 @@
 }
 
 html.light {
-  /* Veira Warm Orange (light) */
+  /* Veira Warm Light — exact preserved tokens */
   --fc-ground: #fdf0e4;
   --fc-ground-high: #ffe8d4;
   --fc-ground-low: #f7e4d3;
-  --fc-raised: linear-gradient(180deg, rgba(255, 250, 245, 0.82) 0%, rgba(255, 241, 229, 0.62) 100%);
+  --fc-raised: #fff5ec;
   --fc-raised-solid: #fff5ec;
-  --fc-nav-bg: rgba(252, 235, 220, 0.82);
+  --fc-nav-bg: #fdf0e4;
   --fc-ink: #1c130e;
-  --fc-ink-soft: rgba(28, 19, 14, 0.64);
-  --fc-ink-faint: rgba(28, 19, 14, 0.42);
-  --fc-rule: rgba(140, 62, 18, 0.14);
+  --fc-ink-soft: rgba(28, 19, 14, 0.66);
+  --fc-ink-faint: rgba(28, 19, 14, 0.45);
+  --fc-rule: rgba(140, 62, 18, 0.15);
   --fc-edge: rgba(255, 252, 248, 0.9);
   --fc-action: #1c130e;
   --fc-on-action: #fff5ec;
@@ -59,95 +59,65 @@ html.light {
 
 html,
 body {
-  background:
-    radial-gradient(95% 42% at 88% -4%, rgba(255, 84, 13, 0.22) 0%, rgba(255, 148, 43, 0.06) 38%, transparent 70%),
-    radial-gradient(75% 40% at 0% 62%, rgba(255, 148, 43, 0.06) 0%, transparent 65%),
-    linear-gradient(180deg, var(--fc-ground-high) 0%, var(--fc-ground) 44%, var(--fc-ground-low) 100%);
-  background-attachment: fixed;
+  background: var(--fc-ground);
   color: var(--fc-ink);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  line-height: 1.5;
 }
 
-html.light,
-html.light body {
-  background:
-    radial-gradient(110% 48% at 92% -4%, rgba(255, 84, 13, 0.34) 0%, rgba(255, 148, 43, 0.2) 42%, transparent 74%),
-    radial-gradient(90% 46% at -8% 48%, rgba(255, 148, 43, 0.22) 0%, rgba(255, 209, 133, 0.12) 48%, transparent 72%),
-    linear-gradient(180deg, #ffe8d4 0%, #fdf0e4 44%, #f7e4d3 100%);
-  background-attachment: fixed;
+*:focus-visible {
+  outline: 2px solid #ff6b1a;
+  outline-offset: 2px;
 }
 
 .fc-display {
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .fc-card {
-  background: var(--fc-raised);
+  background: var(--fc-raised-solid);
   border: 1px solid var(--fc-rule);
-  border-top-color: var(--fc-edge);
-  border-radius: 1.375rem;
-  backdrop-filter: blur(12px);
+  border-radius: 1rem;
 }
 
 .fc-nav {
   background: var(--fc-nav-bg);
   border-color: var(--fc-rule);
-  backdrop-filter: blur(16px);
 }
 
 .fc-lit-rule {
   height: 1px;
-  background: linear-gradient(90deg, var(--heat-42), var(--heat-80), var(--fc-rule) 75%);
+  width: 100%;
+  background: linear-gradient(90deg, var(--heat-62) 0%, var(--heat-80) 32%, var(--fc-rule) 80%);
 }
 
 .fc-action-btn {
   background: var(--fc-action);
   color: var(--fc-on-action);
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 0.75rem;
+  transition: opacity 140ms ease, transform 120ms ease;
+}
+
+.fc-action-btn:hover {
+  opacity: 0.92;
+}
+
+.fc-action-btn:active {
+  transform: scale(0.99);
+}
+
+.fc-hairline-list > * + * {
+  border-top: 1px solid var(--fc-rule);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Override HeroUI v3 default blue accent with Veira Graphite/White/Orange system */
-:root,
-html.light {
-  --accent: var(--fc-action);
-  --accent-foreground: var(--fc-on-action);
-  --focus: #ff6b1a;
-  --field-focus: rgba(255, 107, 26, 0.35);
-}
-
-button[data-slot="button"][class*="primary"],
-button[class*="bg-accent"],
-.button--primary {
-  background: var(--fc-action) !important;
-  color: var(--fc-on-action) !important;
-  border-radius: 9999px !important;
-  font-weight: 700 !important;
-  box-shadow: 0 8px 24px -10px rgba(255, 255, 255, 0.25) !important;
-}
-
-html.light button[data-slot="button"][class*="primary"],
-html.light button[class*="bg-accent"],
-html.light .button--primary {
-  box-shadow: 0 8px 24px -10px rgba(28, 19, 14, 0.25) !important;
 }
 
 @keyframes fcSpinSlow {
@@ -163,12 +133,31 @@ html.light .button--primary {
   animation: fcSpinSlow 18s linear infinite;
 }
 
-.fc-hairline-list > * + * {
-  border-top: 1px solid var(--fc-rule);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-.fc-lit-rule {
-  height: 1.5px;
-  width: 100%;
-  background: linear-gradient(90deg, var(--heat-62) 0%, var(--heat-80) 40%, var(--fc-rule) 86%);
+/* Override HeroUI v3 default blue accent with Veira preserved palette */
+:root,
+html.light {
+  --accent: var(--fc-action);
+  --accent-foreground: var(--fc-on-action);
+  --focus: #ff6b1a;
+  --field-focus: rgba(255, 107, 26, 0.35);
+}
+
+button[data-slot="button"][class*="primary"],
+button[class*="bg-accent"],
+.button--primary {
+  background: var(--fc-action) !important;
+  color: var(--fc-on-action) !important;
+  border-radius: 0.75rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
 }

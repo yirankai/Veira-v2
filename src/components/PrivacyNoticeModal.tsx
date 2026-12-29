@@ -17,7 +17,7 @@ export function PrivacyNoticeModal({
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Modal.Container>
         <Modal.Dialog
-          className="max-w-md rounded-[28px] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
+          className="max-w-md rounded-2xl"
           style={{
             background: 'var(--fc-raised-solid)',
             border: '1px solid var(--fc-rule)',
@@ -59,7 +59,7 @@ export function PrivacyNoticeModal({
             </p>
 
             <ul
-              className="fc-hairline-list overflow-hidden rounded-[22px]"
+              className="fc-hairline-list overflow-hidden rounded-xl"
               style={{
                 background: 'rgba(255,255,255,0.03)',
                 border: '1px solid var(--fc-rule)',

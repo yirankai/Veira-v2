@@ -3,7 +3,6 @@ import { VeiraLogo } from './VeiraLogo'
 import { SpotlightTour } from './SpotlightTour'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button } from '@heroui/react'
 import {
   Activity,
   Banknote,
@@ -71,7 +70,6 @@ export function AppShell({
   const queryClient = useQueryClient()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
-  // Keep the signed-in user's real role across shared routes like /staff, /staff/checkin, /staff/cash
   const meQuery = useQuery({
     queryKey: ['veira-me'],
     queryFn: () => getMeFn(),
@@ -126,11 +124,11 @@ export function AppShell({
   return (
     <div className="min-h-screen" style={{ color: 'var(--fc-ink)' }}>
       <header className="fc-nav sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
-            <VeiraLogo size={30} />
+            <VeiraLogo size={26} />
             <div className="leading-tight">
-              <div className="text-sm font-bold tracking-[0.12em] uppercase leading-none">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] leading-none">
                 Veira
               </div>
               <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fc-ink-soft)' }}>
@@ -150,15 +148,20 @@ export function AppShell({
                 <Link
                   key={item.to}
                   to={item.to as '/'}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                  className="relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
                   style={{
-                    background: active ? 'rgba(255, 84, 13, 0.14)' : 'transparent',
-                    color: active ? 'var(--heat-80)' : 'var(--fc-ink-soft)',
-                    border: active ? '1px solid rgba(255, 148, 43, 0.32)' : '1px solid transparent',
+                    color: active ? 'var(--fc-ink)' : 'var(--fc-ink-soft)',
+                    background: active ? 'var(--fc-raised-solid)' : 'transparent',
                   }}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5" style={{ color: active ? 'var(--heat-62)' : 'currentColor' }} />
                   {item.label}
+                  {active && (
+                    <span
+                      className="absolute inset-x-3 -bottom-[11px] h-[2px]"
+                      style={{ background: 'var(--heat-62)' }}
+                    />
+                  )}
                 </Link>
               )
             })}
@@ -175,7 +178,7 @@ export function AppShell({
               onClick={() => setTourOpen(true)}
               aria-label="Open feature guide"
               title="Feature guide"
-              className="rounded-full border p-1.5 transition-opacity hover:opacity-80"
+              className="rounded-lg border p-1.5 transition-opacity hover:opacity-80"
               style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
             >
               <HelpCircle className="h-3.5 w-3.5" />
@@ -185,22 +188,21 @@ export function AppShell({
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === 'dark' ? 'Switch to Warm Light' : 'Switch to Graphite Dark'}
-              className="rounded-full border p-1.5 transition-opacity hover:opacity-80"
+              className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
             >
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1">
-                {theme === 'dark' ? 'Light' : 'Dark'}
-              </span>
+              {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onPress={handleSignOut}
+            <button
+              type="button"
+              onClick={handleSignOut}
               aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80"
+              style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Out</span>
-            </Button>
+            </button>
           </div>
         </div>
       </header>
@@ -216,7 +218,7 @@ export function AppShell({
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="fc-nav fixed inset-x-0 bottom-0 z-30 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden">
+      <nav className="fc-nav fixed inset-x-0 bottom-0 z-30 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
         <div className="mx-auto flex max-w-md items-center justify-around gap-1">
           {navItems.map((item) => {
             const Icon = item.icon
@@ -225,15 +227,17 @@ export function AppShell({
               <Link
                 key={item.to}
                 to={item.to as '/'}
-                className="flex flex-1 flex-col items-center gap-1 rounded-lg py-1.5 text-[10px] font-medium transition-colors"
-                style={{ color: active ? 'var(--heat-62)' : 'var(--fc-ink-soft)' }}
+                className="relative flex flex-1 flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition-colors"
+                style={{ color: active ? 'var(--fc-ink)' : 'var(--fc-ink-soft)' }}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4" style={{ color: active ? 'var(--heat-62)' : 'currentColor' }} />
                 <span>{item.label}</span>
-                <span
-                  className="h-1 w-1 rounded-full transition-opacity"
-                  style={{ background: 'var(--heat-62)', opacity: active ? 1 : 0 }}
-                />
+                {active && (
+                  <span
+                    className="h-1 w-1 rounded-full"
+                    style={{ background: 'var(--heat-62)' }}
+                  />
+                )}
               </Link>
             )
           })}
