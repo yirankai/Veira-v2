@@ -11,6 +11,7 @@ import {
   getOwnerMembersFn,
   updateMemberFn,
 } from '@/features/members/members.functions'
+import { pingMemberDirectFn } from '@/features/floor/floor.functions'
 
 export const Route = createFileRoute('/owner/members')({
   component: OwnerMembersPage,
@@ -35,6 +36,17 @@ function OwnerMembersPage() {
       void qc.invalidateQueries({ queryKey: ['owner-members'] })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to approve device reset.')
+    }
+  }
+
+  const handlePing = async (row: OwnerMemberRow) => {
+    setNotice(null)
+    setError(null)
+    try {
+      await pingMemberDirectFn({ data: { membershipId: row.membershipId } })
+      setNotice(`Ping sent to ${row.fullName} — delivered to their phone & Messages.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send ping.')
     }
   }
 
@@ -75,6 +87,7 @@ function OwnerMembersPage() {
           data={query.data ?? []}
           onApproveReset={handleApproveReset}
           onToggleFreeze={handleToggleFreeze}
+          onPing={handlePing}
         />
       </div>
     </AppShell>

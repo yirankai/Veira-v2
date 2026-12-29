@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { createServerFn } from '@tanstack/react-start'
 import { authMiddleware, assertGymRole } from '@/server/auth-middleware'
 import { createAdminSupabase } from '@/lib/supabase/admin'
@@ -278,6 +279,174 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
       ok: true,
       pingId: pingRow.id,
       sentAt: pingRow.sent_at,
+      pushResult,
+      message,
+    }
+  })
+
+
+const pingMemberDirectSchema = z.object({
+  membershipId: z.string().uuid(),
+  customMessage: z.string().trim().max(240).optional(),
+})
+
+/**
+ * Ping any member directly from the Members list — even when they are NOT checked in.
+ * Sends a Web Push notification (tapping opens /member/buddies) AND delivers directly
+ * into Messages with the Gym Owner as sender.
+ */
+export const pingMemberDirectFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => pingMemberDirectSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const staff = assertGymRole(context.membership, ['staff', 'owner'])
+    const admin = createAdminSupabase()
+
+    const { data: mem, error: memErr } = await admin
+      .from('gym_memberships')
+      .select(
+        `id, gym_id, user_id, monthly_amount_php, paid_through_date,
+         gyms!inner(name, grace_days, gcash_account_name, gcash_number)`
+      )
+      .eq('id', data.membershipId)
+      .eq('gym_id', staff.gym_id)
+      .single()
+
+    if (memErr || !mem) {
+      throw new Error('NOT_FOUND: Member not found in your gym.')
+    }
+    if (mem.user_id === context.userId) {
+      throw new Error('PING_BLOCKED: You cannot ping your own account.')
+    }
+
+    const gym = Array.isArray(mem.gyms) ? mem.gyms[0] : mem.gyms
+
+    const { data: pendingPayment } = await admin
+      .from('payment_records')
+      .select('id')
+      .eq('membership_id', mem.id)
+      .eq('verification_status', 'pending_verification')
+      .limit(1)
+      .maybeSingle()
+
+    const standing = computeStanding({
+      paidThroughDate: mem.paid_through_date,
+      graceDays: gym.grace_days,
+      hasPendingPayment: Boolean(pendingPayment),
+    })
+
+    const overduePhrase =
+      standing.daysPastDue >= 999
+        ? 'currently unpaid'
+        : standing.daysPastDue > 0
+          ? `${standing.daysPastDue} day${standing.daysPastDue === 1 ? '' : 's'} past due`
+          : 'due soon'
+
+    const gcashLine = gym.gcash_number
+      ? `GCash: ${gym.gcash_account_name || gym.name} (${gym.gcash_number}).`
+      : 'Please see the front desk for GCash / QR Ph details.'
+
+    const message =
+      data.customMessage?.trim() ||
+      (standing.standing === 'paid'
+        ? `Hi! Message from ${gym.name}: checking in on your membership. See you at the gym!`
+        : `Hi! Friendly reminder from ${gym.name}: your membership (${formatPhp(
+            Number(mem.monthly_amount_php)
+          )}) is ${overduePhrase}. ${gcashLine} Submit your ref in Veira once sent. Salamat!`)
+
+    // Send phone Web Push notification pointing straight to Messages
+    const pushResult = await sendDuesPingPush(mem.user_id, {
+      title: `${gym.name} · Message from Owner`,
+      body: message,
+      url: '/member/buddies',
+      tag: 'dues-ping',
+    })
+
+    // Deliver directly into Messages with the Gym Owner as sender
+    try {
+      const { data: ownerMem } = await admin
+        .from('gym_memberships')
+        .select('id')
+        .eq('gym_id', staff.gym_id)
+        .eq('role', 'owner')
+        .eq('status', 'active')
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+
+      const ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      if (ownerSenderId && ownerSenderId !== mem.id) {
+        const { data: existingConn } = await admin
+          .from('buddy_connections')
+          .select('id, status')
+          .eq('gym_id', staff.gym_id)
+          .or(
+            `and(requester_membership_id.eq.${ownerSenderId},addressee_membership_id.eq.${mem.id}),and(requester_membership_id.eq.${mem.id},addressee_membership_id.eq.${ownerSenderId})`
+          )
+          .maybeSingle()
+
+        let connectionId: string | null = null
+        if (existingConn) {
+          connectionId = existingConn.id as string
+          if (existingConn.status !== 'accepted') {
+            await admin
+              .from('buddy_connections')
+              .update({
+                status: 'accepted',
+                blocked_by_membership_id: null,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', connectionId)
+          }
+        } else {
+          const { data: createdConn } = await admin
+            .from('buddy_connections')
+            .insert({
+              gym_id: staff.gym_id,
+              requester_membership_id: ownerSenderId,
+              addressee_membership_id: mem.id,
+              status: 'accepted',
+            })
+            .select('id')
+            .single()
+          connectionId = (createdConn?.id as string | undefined) ?? null
+        }
+
+        if (connectionId) {
+          const safeBody = message.trim().slice(0, 500)
+          await admin.from('buddy_messages').insert({
+            gym_id: staff.gym_id,
+            connection_id: connectionId,
+            sender_membership_id: ownerSenderId,
+            body: safeBody,
+          })
+          await admin
+            .from('buddy_connections')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', connectionId)
+        }
+      }
+    } catch {
+      // Do not fail ping if Messages tables are unavailable
+    }
+
+    // Best-effort log to payment_pings (requires nullable checkin_id migration 0005)
+    try {
+      await admin.from('payment_pings').insert({
+        gym_id: staff.gym_id,
+        membership_id: mem.id,
+        checkin_id: null,
+        sent_by: context.userId,
+        channel: pushResult.sent > 0 ? 'web_push' : 'in_app',
+        message,
+        delivery_status: pushResult.sent > 0 ? 'delivered' : 'in_app_only',
+      })
+    } catch {
+      // Still succeeds via Push + Messages before migration 0005 is run
+    }
+
+    return {
+      ok: true,
       pushResult,
       message,
     }

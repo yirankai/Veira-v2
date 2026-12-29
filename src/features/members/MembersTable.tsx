@@ -7,7 +7,7 @@ import {
   type ColumnDef,
 } from '@tanstack/react-table'
 import { Input } from '@heroui/react'
-import { Download, Search, Smartphone } from 'lucide-react'
+import { BellRing, Download, Search, Smartphone } from 'lucide-react'
 import { LivePassBadge } from '@/components/LivePassBadge'
 import { formatPhp, type FloorStanding } from '@/lib/standing'
 
@@ -33,12 +33,14 @@ interface MembersTableProps {
   data: OwnerMemberRow[]
   onApproveReset: (row: OwnerMemberRow) => void
   onToggleFreeze: (row: OwnerMemberRow) => void
+  onPing?: (row: OwnerMemberRow) => void
 }
 
 export function MembersTable({
   data,
   onApproveReset,
   onToggleFreeze,
+  onPing,
 }: MembersTableProps) {
   const [globalFilter, setGlobalFilter] = useState('')
 
@@ -97,6 +99,21 @@ export function MembersTable({
         header: 'Actions',
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5 whitespace-nowrap">
+            {onPing && row.original.role !== 'owner' && (
+              <button
+                type="button"
+                onClick={() => onPing(row.original)}
+                className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-opacity hover:opacity-85"
+                style={{
+                  borderColor: 'rgba(255, 84, 13, 0.35)',
+                  background: 'rgba(255, 84, 13, 0.12)',
+                  color: '#ff942b',
+                }}
+              >
+                <BellRing className="h-3 w-3" />
+                Ping
+              </button>
+            )}
             {row.original.deviceBoundAt && (
               <button
                 type="button"
@@ -128,7 +145,7 @@ export function MembersTable({
         ),
       },
     ],
-    [onApproveReset, onToggleFreeze]
+    [onApproveReset, onToggleFreeze, onPing]
   )
 
   const table = useReactTable({
@@ -245,7 +262,22 @@ export function MembersTable({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {onPing && row.role !== 'owner' && (
+                  <button
+                    type="button"
+                    onClick={() => onPing(row)}
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold"
+                    style={{
+                      borderColor: 'rgba(255, 84, 13, 0.35)',
+                      background: 'rgba(255, 84, 13, 0.12)',
+                      color: '#ff942b',
+                    }}
+                  >
+                    <BellRing className="h-3 w-3" />
+                    Ping
+                  </button>
+                )}
                 {row.deviceBoundAt && (
                   <button
                     type="button"
