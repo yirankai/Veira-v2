@@ -149,3 +149,26 @@ html.light button[class*="bg-accent"],
 html.light .button--primary {
   box-shadow: 0 8px 24px -10px rgba(28, 19, 14, 0.25) !important;
 }
+
+@keyframes fcSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fc-ring-spin {
+  animation: fcSpinSlow 18s linear infinite;
+}
+
+.fc-hairline-list > * + * {
+  border-top: 1px solid var(--fc-rule);
+}
+
+.fc-lit-rule {
+  height: 1.5px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--heat-62) 0%, var(--heat-80) 40%, var(--fc-rule) 86%);
+}

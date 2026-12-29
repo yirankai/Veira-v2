@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import {
   MANILA_TZ,
   STANDING_BADGE_CLASSES,
@@ -42,7 +42,13 @@ export function LivePassBadge({
   )
 }
 
-export function ManilaLiveClock({ className = '' }: { className?: string }) {
+export function ManilaLiveClock({
+  className = '',
+  style,
+}: {
+  className?: string
+  style?: CSSProperties
+}) {
   const [timeText, setTimeText] = useState('')
 
   useEffect(() => {
@@ -63,7 +69,7 @@ export function ManilaLiveClock({ className = '' }: { className?: string }) {
   }, [])
 
   return (
-    <span className={`tabular-nums ${className}`}>
+    <span className={`tabular-nums ${className}`} style={style}>
       {timeText || '--:--:-- --'}
     </span>
   )

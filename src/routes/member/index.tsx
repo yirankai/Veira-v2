@@ -1,36 +1,55 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button } from '@heroui/react'
-import {
-  Bell,
-  Clock,
-  LogOut,
-  PlusCircle,
-  QrCode,
-  Receipt,
-  ShieldCheck,
-} from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
-import { LivePassHalo3D } from '@/components/three/LivePassHalo3D'
 import { LivePassBadge, ManilaLiveClock } from '@/components/LivePassBadge'
-import { PushOptInBanner } from '@/features/push/PushOptInBanner'
 import { PaymentProofModal } from '@/features/payments/PaymentProofModal'
 import {
   extendOrCheckoutFn,
   getMyLivePassFn,
 } from '@/features/checkin/checkin.functions'
-import { formatManilaTime, formatPhp } from '@/lib/standing'
+import { savePushSubscriptionFn } from '@/features/push/push.functions'
+import { formatManilaTime, formatPhp, type FloorStanding } from '@/lib/standing'
 
 export const Route = createFileRoute('/member/')({
   component: MemberLivePassPage,
 })
+
+const STANDING_HEX: Record<FloorStanding, string> = {
+  paid: '#34D399',
+  grace: '#FF942B',
+  pending_verification: '#FACC15',
+  overdue: '#F04438',
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const rawData = window.atob(base64)
+  const out = new Uint8Array(rawData.length)
+  for (let i = 0; i < rawData.length; i++) {
+    out[i] = rawData.charCodeAt(i)
+  }
+  return out
+}
+
+function getInitials(name?: string | null): string {
+  if (!name) return '—'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '—'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
 
 function MemberLivePassPage() {
   const qc = useQueryClient()
   const [proofOpen, setProofOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<'extend' | 'checkout' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [copiedGcash, setCopiedGcash] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushNote, setPushNote] = useState<string | null>(null)
 
   const passQuery = useQuery({
     queryKey: ['member-live-pass'],
@@ -39,7 +58,91 @@ function MemberLivePassPage() {
   })
 
   const data = passQuery.data
-  const standing = data?.standing.standing ?? 'paid'
+  const standing: FloorStanding = data?.standing.standing ?? 'paid'
+  const hasPass = Boolean(data?.profile?.full_name || data?.membership?.memberCode)
+  const arcColor = hasPass ? STANDING_HEX[standing] : '#6B7280'
+  const gcashNumber = data?.gym.gcashNumber || ''
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if ('Notification' in window) {
+      setPushEnabled(Notification.permission === 'granted')
+    }
+  }, [])
+
+  const handleCopyGcash = async () => {
+    if (!gcashNumber) return
+    try {
+      await navigator.clipboard.writeText(gcashNumber)
+      setCopiedGcash(true)
+      window.setTimeout(() => setCopiedGcash(false), 1800)
+    } catch {
+      setNotice(`GCash: ${gcashNumber}`)
+    }
+  }
+
+  const handleTogglePush = async () => {
+    if (pushBusy || typeof window === 'undefined') return
+    setPushNote(null)
+
+    const ua = window.navigator.userAgent
+    const isIos = /iPad|iPhone|iPod/.test(ua)
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone)
+
+    if (isIos && !isStandalone) {
+      setPushNote('On iPhone: tap Share → Add to Home Screen, then open Veira from there to enable alerts.')
+      return
+    }
+
+    if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+      setPushNote('Push alerts are not supported in this browser. Reminders still appear here.')
+      return
+    }
+
+    if (pushEnabled) {
+      setPushNote('Manage notification permissions in your browser settings.')
+      return
+    }
+
+    setPushBusy(true)
+    try {
+      const vapidPublic = import.meta.env.VITE_VAPID_PUBLIC_KEY
+      if (!vapidPublic) {
+        setPushNote('Push keys are not configured yet.')
+        return
+      }
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') {
+        setPushEnabled(false)
+        setPushNote('Notifications blocked. Reminders will still appear here.')
+        return
+      }
+      const reg = await navigator.serviceWorker.ready
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublic) as BufferSource,
+      })
+      const json = sub.toJSON()
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+        throw new Error('Incomplete push subscription.')
+      }
+      await savePushSubscriptionFn({
+        data: {
+          endpoint: json.endpoint,
+          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+          userAgent: navigator.userAgent,
+        },
+      })
+      setPushEnabled(true)
+      setPushNote('Dues reminders enabled on this phone.')
+    } catch (err) {
+      setPushNote(err instanceof Error ? err.message : 'Unable to enable reminders.')
+    } finally {
+      setPushBusy(false)
+    }
+  }
 
   const handleSessionAction = async (action: 'extend' | 'checkout') => {
     if (!data?.activeCheckin?.id) return
@@ -62,6 +165,14 @@ function MemberLivePassPage() {
     }
   }
 
+  const displayName =
+    data?.profile?.full_name || data?.profile?.nickname || 'Member Live Pass'
+  const initials = getInitials(data?.profile?.nickname || data?.profile?.full_name)
+  const isPending = standing === 'pending_verification'
+  const showReminder =
+    (standing === 'overdue' || standing === 'grace') ||
+    Boolean(data?.recentPings && data.recentPings.length > 0)
+
   return (
     <AppShell
       role="member"
@@ -69,136 +180,286 @@ function MemberLivePassPage() {
       gymSlug={data?.gym.slug}
       userName={data?.profile?.nickname || data?.profile?.full_name}
     >
-      <div className="mx-auto max-w-md space-y-5">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#141c28] to-[#0e131b] p-6 text-center shadow-2xl">
-          <div className="mb-4 flex items-center justify-between text-[11px] text-slate-400">
-            <span className="font-mono">{data?.membership.memberCode || 'IYT-DEMO'}</span>
-            <ManilaLiveClock className="font-mono text-emerald-300" />
+      <div className="mx-auto max-w-md space-y-4 pt-1">
+        {/* Hero Live Pass Card */}
+        <div className="fc-card relative overflow-hidden rounded-[28px] p-5 text-center shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
+          <div
+            className="pointer-events-none absolute left-1/2 top-14 h-44 w-44 -translate-x-1/2 rounded-full opacity-[0.22] blur-3xl"
+            style={{ background: arcColor }}
+          />
+
+          <div
+            className="relative mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
+            <span className="font-mono">{data?.membership.memberCode || '—'}</span>
+            <ManilaLiveClock
+              className="font-mono tabular-nums"
+              style={{ color: 'var(--fc-ink)' }}
+            />
           </div>
 
-          <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
-            <LivePassHalo3D standing={standing} />
-            <div className="relative z-10 flex h-28 w-28 flex-col items-center justify-center rounded-full border border-white/15 bg-[#0b1017]/90 shadow-inner">
-              <span className="text-3xl font-bold text-white">
-                {(data?.profile?.nickname || data?.profile?.full_name || 'M')
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </span>
-              <span className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-400">
-                {data?.activeCheckin ? 'ON FLOOR' : 'OFF FLOOR'}
+          <div className="relative mx-auto flex h-32 w-32 items-center justify-center">
+            <svg viewBox="0 0 150 150" className="fc-ring-spin absolute inset-0 h-full w-full">
+              <circle
+                cx="75"
+                cy="75"
+                r="65"
+                fill="none"
+                stroke={arcColor}
+                strokeWidth="4.5"
+                strokeDasharray="290 120"
+                strokeLinecap="round"
+                style={{ filter: hasPass ? `drop-shadow(0 0 10px ${arcColor}99)` : 'none' }}
+              />
+            </svg>
+            <div
+              className="relative z-10 flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.16), rgba(0,0,0,0.34) 82%)',
+                border: '1px solid var(--fc-edge)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)',
+              }}
+            >
+              <span className="fc-display text-[22px]">{initials}</span>
+              <span
+                className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em]"
+                style={{ color: 'var(--fc-ink-soft)' }}
+              >
+                {data?.activeCheckin ? 'On Floor' : 'Off Floor'}
               </span>
             </div>
           </div>
 
-          <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
-            {data?.profile?.full_name || 'Member Live Pass'}
-          </h1>
+          <h1 className="fc-display relative mt-3 text-[21px]">{displayName}</h1>
 
-          <div className="mt-2 flex items-center justify-center gap-2">
+          <div className="relative mt-1.5 flex justify-center">
             <LivePassBadge
               standing={standing}
               daysPastDue={data?.standing.daysPastDue ?? 0}
             />
-            {data?.membership && (
-              <span className="text-xs text-slate-400">
-                {formatPhp(data.membership.monthlyAmountPhp)}/mo
-              </span>
+          </div>
+
+          <div className="fc-lit-rule my-4" />
+
+          <p
+            className="relative text-xs tabular-nums"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
+            {data?.activeCheckin ? (
+              <>
+                Checked in {formatManilaTime(data.activeCheckin.checked_in_at)} · Clears{' '}
+                <span className="font-semibold" style={{ color: 'var(--fc-ink)' }}>
+                  {formatManilaTime(data.activeCheckin.expires_at)}
+                </span>
+              </>
+            ) : (
+              'Not checked in today'
+            )}
+          </p>
+
+          <div className="relative mt-3.5">
+            {data?.activeCheckin ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={data.activeCheckin.extended_once || busyAction === 'extend'}
+                  onClick={() => void handleSessionAction('extend')}
+                  className="rounded-full border px-4 py-2.5 text-xs font-semibold transition-opacity hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--fc-rule)',
+                    background: 'rgba(255,255,255,0.05)',
+                    color: 'var(--fc-ink)',
+                  }}
+                >
+                  {data.activeCheckin.extended_once
+                    ? 'Extended'
+                    : busyAction === 'extend'
+                      ? 'Extending…'
+                      : '+60 Min'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction === 'checkout'}
+                  onClick={() => void handleSessionAction('checkout')}
+                  className="rounded-full border px-4 py-2.5 text-xs font-semibold transition-opacity hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--fc-rule)',
+                    background: 'rgba(255,255,255,0.05)',
+                    color: 'var(--fc-ink)',
+                  }}
+                >
+                  {busyAction === 'checkout' ? 'Checking out…' : 'Check Out'}
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/member/scan"
+                className="fc-action-btn block w-full py-3 text-center text-xs font-bold"
+              >
+                Scan Entrance QR to Check In
+              </Link>
             )}
           </div>
 
-          <p className="mt-2 text-xs text-slate-400">
-            {data?.standing.detail || 'Sign in with a member account to view your live pass.'}
-          </p>
-
-          {data?.activeCheckin ? (
-            <div className="mt-5 space-y-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-              <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-200">
-                <Clock className="h-3.5 w-3.5" />
-                Checked in {formatManilaTime(data.activeCheckin.checked_in_at)} · Expires{' '}
-                {formatManilaTime(data.activeCheckin.expires_at)}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={data.activeCheckin.extended_once}
-                  isPending={busyAction === 'extend'}
-                  onPress={() => void handleSessionAction('extend')}
-                >
-                  <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                  {data.activeCheckin.extended_once ? 'Extended' : '+60 Min'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isPending={busyAction === 'checkout'}
-                  onPress={() => void handleSessionAction('checkout')}
-                >
-                  <LogOut className="mr-1.5 h-3.5 w-3.5" />
-                  Check Out
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-5">
-              <Link to="/member/scan" className="block w-full">
-                <Button variant="primary" className="w-full">
-                  <QrCode className="mr-2 h-4 w-4" />
-                  Scan Entrance QR to Check In
-                </Button>
-              </Link>
-            </div>
-          )}
-
           {notice && (
-            <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-xs text-emerald-200">
+            <p
+              className="relative mt-3 rounded-xl px-3 py-2 text-xs"
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                color: 'var(--fc-ink-soft)',
+                border: '1px solid var(--fc-rule)',
+              }}
+            >
               {notice}
             </p>
           )}
         </div>
 
-        <PushOptInBanner />
-
-        {/* GCash / Payment Proof Submission */}
-        <div className="rounded-2xl border border-white/10 bg-[#121720] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Renew or Submit GCash Proof</h2>
-              <p className="text-xs text-slate-400">
-                {data?.pendingPayment
-                  ? `Pending ref: ${data.pendingPayment.raw_ref || 'Cash'} (${formatPhp(
-                      Number(data.pendingPayment.amount_php)
-                    )})`
-                  : data?.gym.gcashNumber
-                    ? `GCash: ${data.gym.gcashNumber}`
-                    : 'Submit your payment reference to pause reminders.'}
-              </p>
+        {/* Account & GCash Dues Card */}
+        <div>
+          <p
+            className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
+            Membership &amp; Dues
+          </p>
+          <div className="fc-card fc-hairline-list overflow-hidden rounded-[24px] text-[13px]">
+            <div className="flex items-center justify-between px-4 py-3">
+              <span style={{ color: 'var(--fc-ink-soft)' }}>Monthly Plan</span>
+              <span className="font-semibold tabular-nums">
+                {data?.membership?.monthlyAmountPhp
+                  ? `${formatPhp(data.membership.monthlyAmountPhp)} / mo`
+                  : '—'}
+              </span>
             </div>
-            <Button size="sm" variant="primary" onPress={() => setProofOpen(true)}>
-              <Receipt className="mr-1.5 h-3.5 w-3.5" />
-              Submit Ref
-            </Button>
+            <div className="flex items-center justify-between px-4 py-3">
+              <span style={{ color: 'var(--fc-ink-soft)' }}>GCash</span>
+              <button
+                type="button"
+                onClick={() => void handleCopyGcash()}
+                className="flex items-center gap-2 font-mono text-[12px] font-semibold"
+              >
+                <span>{gcashNumber || 'Not set'}</span>
+                <span
+                  className="rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid var(--fc-rule)',
+                  }}
+                >
+                  {copiedGcash ? 'Copied' : 'Copy'}
+                </span>
+              </button>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3">
+              <span style={{ color: 'var(--fc-ink-soft)' }}>Bound Phone</span>
+              <span className="text-[12px] font-medium" style={{ color: 'var(--fc-paid)' }}>
+                Verified
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3">
+              <span style={{ color: 'var(--fc-ink-soft)' }}>Dues Reminders</span>
+              <button
+                type="button"
+                disabled={pushBusy}
+                onClick={() => void handleTogglePush()}
+                className="relative h-6 w-11 rounded-full transition-colors disabled:opacity-60"
+                style={{
+                  background: pushEnabled ? '#FF540D' : 'rgba(255,255,255,0.16)',
+                }}
+                aria-label="Toggle dues reminders"
+              >
+                <span
+                  className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform"
+                  style={{
+                    transform: pushEnabled ? 'translateX(20px)' : 'translateX(0px)',
+                  }}
+                />
+              </button>
+            </div>
           </div>
+          {pushNote && (
+            <p className="mt-2 px-1 text-[11px] leading-relaxed" style={{ color: 'var(--fc-ink-soft)' }}>
+              {pushNote}
+            </p>
+          )}
         </div>
 
-        {data?.recentPings && data.recentPings.length > 0 && (
-          <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-              <Bell className="h-3.5 w-3.5" />
-              Recent Reminder
-            </div>
-            {data.recentPings.map((ping) => (
-              <p key={ping.id} className="text-xs leading-relaxed text-amber-100/90">
-                {ping.message}
+        {/* Full-width Submit GCash Reference CTA */}
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setProofOpen(true)}
+          className="fc-action-btn w-full py-3.5 text-sm font-bold disabled:opacity-60"
+        >
+          {isPending ? 'Proof Submitted · Awaiting Check' : 'Submit GCash Reference'}
+        </button>
+
+        {/* Polite Reminder Banner */}
+        {showReminder && (
+          <div
+            className="fc-card rounded-[22px] p-4"
+            style={{ borderLeft: '3px solid #FF942B' }}
+          >
+            <p
+              className="text-[10px] font-semibold uppercase tracking-[0.14em]"
+              style={{ color: '#FF942B' }}
+            >
+              From Front Desk
+            </p>
+            {data?.recentPings && data.recentPings.length > 0 ? (
+              <p
+                className="mt-1.5 text-xs leading-relaxed"
+                style={{ color: 'var(--fc-ink-soft)' }}
+              >
+                {data.recentPings[0].message}
               </p>
-            ))}
+            ) : (
+              <p
+                className="mt-1.5 text-xs leading-relaxed"
+                style={{ color: 'var(--fc-ink-soft)' }}
+              >
+                Friendly reminder — your monthly dues are past due. Send via GCash (
+                <span className="font-mono" style={{ color: 'var(--fc-ink)' }}>
+                  {gcashNumber || 'Not set'}
+                </span>
+                ) and submit your ref above to pause reminders. Salamat!
+              </p>
+            )}
           </div>
         )}
 
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500/70" />
-          Only staff/owner can see your payment standing.
-        </p>
+        {/* Privacy-Minimized Personal History */}
+        <div>
+          <p
+            className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
+            Your Recent Visits
+          </p>
+          <div className="fc-card fc-hairline-list overflow-hidden rounded-[24px] text-[13px]">
+            {data?.activeCheckin ? (
+              <div className="flex items-center justify-between px-4 py-3">
+                <span className="font-medium">Today · Live Session</span>
+                <span
+                  className="font-mono text-[11px] tabular-nums"
+                  style={{ color: 'var(--fc-ink-soft)' }}
+                >
+                  {formatManilaTime(data.activeCheckin.checked_in_at)}
+                </span>
+              </div>
+            ) : (
+              <div
+                className="px-4 py-5 text-center text-xs"
+                style={{ color: 'var(--fc-ink-soft)' }}
+              >
+                No visits recorded yet.
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <PaymentProofModal
