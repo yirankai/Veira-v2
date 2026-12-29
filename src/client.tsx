@@ -6,7 +6,7 @@ import { StartClient } from '@tanstack/react-start/client'
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
-      console.warn('[FloorCheck SW] Registration skipped:', err)
+      console.warn('[Veira SW] Registration skipped:', err)
     })
   })
 }

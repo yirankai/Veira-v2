@@ -13,7 +13,7 @@ let vapidConfigured = false
 function ensureVapid(): boolean {
   const pub = process.env.VITE_VAPID_PUBLIC_KEY
   const priv = process.env.VAPID_PRIVATE_KEY
-  const subject = process.env.VAPID_SUBJECT || 'mailto:admin@floorcheck.app'
+  const subject = process.env.VAPID_SUBJECT || 'mailto:admin@veira.app'
 
   if (!pub || !priv) return false
   if (!vapidConfigured) {

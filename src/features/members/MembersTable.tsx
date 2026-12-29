@@ -170,7 +170,7 @@ export function MembersTable({
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search roster..."
-            className="w-full rounded-xl border border-white/10 bg-[#121720] py-2 pl-9 pr-3 text-sm text-white"
+            className="w-full rounded-2xl border border-[var(--fc-rule)] bg-black/30 py-2 pl-9 pr-3 text-sm text-white"
           />
         </div>
 
@@ -180,7 +180,7 @@ export function MembersTable({
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#121720]">
+      <div className="overflow-x-auto fc-card rounded-[24px]">
         <table className="w-full border-collapse text-left">
           <thead>
             {table.getHeaderGroups().map((hg) => (

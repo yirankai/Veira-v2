@@ -99,7 +99,7 @@ function MemberScanPage() {
         {pendingToken ? (
           <form
             onSubmit={handlePinSubmit}
-            className="space-y-4 rounded-2xl border border-white/10 bg-[#121720] p-5"
+            className="space-y-4 fc-card rounded-[24px] p-5"
           >
             <div className="flex items-center gap-2 text-xs font-medium text-orange-300">
               <KeyRound className="h-4 w-4" />

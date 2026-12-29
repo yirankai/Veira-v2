@@ -29,8 +29,8 @@ export function FloorMemberCard({
       : member.standing === 'grace'
         ? 'border-amber-500/30 bg-amber-500/[0.03]'
         : member.standing === 'pending_verification'
-          ? 'border-blue-500/30 bg-blue-500/[0.03]'
-          : 'border-white/10 bg-[#121720]'
+          ? 'border-yellow-400/30 bg-yellow-400/[0.04]'
+          : 'fc-card'
 
   return (
     <div className={`rounded-2xl border p-4 transition-colors ${borderTone}`}>

@@ -129,7 +129,7 @@ function OwnerPaymentsPage() {
               ? 'bg-emerald-500/15 text-emerald-300'
               : st === 'rejected'
                 ? 'bg-red-500/15 text-red-300'
-                : 'bg-blue-500/15 text-blue-300'
+                : 'bg-yellow-400/15 text-yellow-300'
           return (
             <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${cls}`}>
               {st}
@@ -189,7 +189,7 @@ function OwnerPaymentsPage() {
       <div className="space-y-5">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <Receipt className="h-5 w-5 text-emerald-400" />
+            <Receipt className="h-5 w-5 text-[#FF942B]" />
             Payments Ledger &amp; Verification Queue
           </h1>
           <p className="text-xs text-slate-400">
@@ -208,7 +208,7 @@ function OwnerPaymentsPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#121720]">
+        <div className="overflow-x-auto fc-card rounded-[24px]">
           <table className="w-full border-collapse text-left">
             <thead>
               {table.getHeaderGroups().map((hg) => (

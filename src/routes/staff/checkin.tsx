@@ -177,11 +177,11 @@ function StaffCheckInPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, nickname, or member code (e.g., IYT-101)..."
-            className="w-full rounded-xl border border-white/10 bg-[#121720] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500"
+            className="w-full rounded-2xl border border-[var(--fc-rule)] bg-black/30 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500"
           />
         </div>
 
-        <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-[#121720]">
+        <div className="divide-y divide-white/5 overflow-hidden fc-card rounded-[24px]">
           {membersQuery.isLoading ? (
             <div className="p-8 text-center text-xs text-slate-400">Loading members...</div>
           ) : membersQuery.data && membersQuery.data.length > 0 ? (

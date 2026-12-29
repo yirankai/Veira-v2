@@ -57,11 +57,11 @@ export function PaymentProofModal({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Modal.Container>
-        <Modal.Dialog className="max-w-md border border-white/10 bg-[#121720] text-[#f3f6fa]">
+        <Modal.Dialog className="max-w-md rounded-[28px] border border-[var(--fc-rule)] bg-[var(--fc-raised-solid)] text-[var(--fc-ink)] shadow-2xl">
           <Modal.CloseTrigger />
           <Modal.Header>
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF540D]/15 text-[#FF942B] border border-[#FF942B]/30">
                 <Receipt className="h-5 w-5" />
               </div>
               <div>
@@ -78,11 +78,11 @@ export function PaymentProofModal({
           <form onSubmit={handleSubmit}>
             <Modal.Body className="space-y-3.5">
               {gcashNumber && (
-                <div className="flex items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/10 p-3 text-xs text-sky-100">
-                  <Smartphone className="h-4 w-4 shrink-0 text-sky-300" />
+                <div className="flex items-center gap-3 rounded-xl border border-[#FF942B]/30 bg-[#FF540D]/10 p-3 text-xs text-[#FFE8D4]">
+                  <Smartphone className="h-4 w-4 shrink-0 text-[#FF942B]" />
                   <div>
                     <p className="font-semibold">{gcashAccountName || 'Gym GCash'}</p>
-                    <p className="font-mono text-sky-200">{gcashNumber}</p>
+                    <p className="font-mono text-[#FFD185]">{gcashNumber}</p>
                   </div>
                 </div>
               )}
@@ -95,7 +95,7 @@ export function PaymentProofModal({
                     onClick={() => setMethod(m)}
                     className={`flex-1 rounded-lg py-2 text-xs font-medium uppercase transition-colors ${
                       method === m
-                        ? 'bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/40'
+                        ? 'bg-[#FF540D]/20 text-[#FF942B] ring-1 ring-[#FF942B]/45'
                         : 'bg-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -111,7 +111,7 @@ export function PaymentProofModal({
                     type="number"
                     min="1"
                     step="0.01"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2 text-sm text-white"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
                   />
                 </TextField>
                 <TextField name="months" value={months} onChange={setMonths} isRequired>
@@ -120,7 +120,7 @@ export function PaymentProofModal({
                     type="number"
                     min="1"
                     max="24"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2 text-sm text-white"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
                   />
                 </TextField>
               </div>
@@ -129,7 +129,7 @@ export function PaymentProofModal({
                 <Label className="text-xs text-slate-300">Reference Number</Label>
                 <Input
                   placeholder="e.g., 9041 8821 3304"
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2 font-mono text-sm text-white"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 font-mono text-sm text-white"
                 />
               </TextField>
 
@@ -137,7 +137,7 @@ export function PaymentProofModal({
                 <Label className="text-xs text-slate-300">Notes (optional)</Label>
                 <Input
                   placeholder={`Sent ${formatPhp(Number(amount) || 0)} during session`}
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
                 />
               </TextField>
 

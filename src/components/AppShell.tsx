@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { VeiraLogo } from './VeiraLogo'
 import { SpotlightTour } from './SpotlightTour'
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import {
   Activity,
@@ -9,15 +10,14 @@ import {
   HelpCircle,
   LayoutDashboard,
   LogOut,
-  Moon,
   QrCode,
   Receipt,
   Settings,
-  Sun,
   UserCheck,
   Users,
 } from 'lucide-react'
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import { getMeFn } from '@/features/onboarding/onboarding.functions'
 import type { GymRole } from '@/lib/standing'
 
 interface AppShellProps {
@@ -67,9 +67,26 @@ export function AppShell({
   userName,
   children,
 }: AppShellProps) {
-  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const navItems = getNavItems(role, gymSlug)
+
+  // Keep the signed-in user's real role across shared routes like /staff, /staff/checkin, /staff/cash
+  const meQuery = useQuery({
+    queryKey: ['veira-me'],
+    queryFn: () => getMeFn(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
+  const effectiveRole: GymRole = meQuery.data?.role ?? role
+  const effectiveGymName =
+    gymName !== 'Your Gym' ? gymName : meQuery.data?.membership?.gyms?.name || gymName
+  const effectiveGymSlug =
+    gymSlug !== 'my-gym' ? gymSlug : meQuery.data?.membership?.gyms?.slug || gymSlug
+  const effectiveUserName =
+    userName || meQuery.data?.profile?.nickname || meQuery.data?.profile?.full_name || undefined
+
+  const navItems = getNavItems(effectiveRole, effectiveGymSlug)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [tourOpen, setTourOpen] = useState(false)
 
@@ -101,7 +118,8 @@ export function AppShell({
       const supabase = createBrowserSupabase()
       await supabase.auth.signOut()
     }
-    navigate({ to: '/login' })
+    queryClient.clear()
+    window.location.assign('/login')
   }
 
   return (
@@ -115,7 +133,10 @@ export function AppShell({
                 Veira
               </div>
               <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fc-ink-soft)' }}>
-                {gymName} · <span className="capitalize" style={{ color: 'var(--heat-80)' }}>{role}</span>
+                {effectiveGymName} ·{' '}
+                <span className="capitalize" style={{ color: 'var(--heat-80)' }}>
+                  {effectiveRole}
+                </span>
               </div>
             </div>
           </div>
@@ -143,9 +164,9 @@ export function AppShell({
           </nav>
 
           <div className="flex items-center gap-1.5">
-            {userName && (
+            {effectiveUserName && (
               <span className="hidden text-xs sm:inline" style={{ color: 'var(--fc-ink-soft)' }}>
-                {userName}
+                {effectiveUserName}
               </span>
             )}
             <button
@@ -218,7 +239,7 @@ export function AppShell({
         </div>
       </nav>
 
-      <SpotlightTour role={role} open={tourOpen} onClose={() => setTourOpen(false)} />
+      <SpotlightTour role={effectiveRole} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   )
 }
