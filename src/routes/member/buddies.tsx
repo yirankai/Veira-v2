@@ -28,8 +28,8 @@ function MemberBuddiesPage() {
   const [error, setError] = useState<string | null>(null)
   const [activeBuddy, setActiveBuddy] = useState<BuddySummary | null>(null)
   const [draft, setDraft] = useState('')
-  const [sendingMsg, setSendingMsg] = useState(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
+  const channelRef = useRef<ReturnType<ReturnType<typeof createBrowserSupabase>['channel']> | null>(null)
 
   const buddiesQuery = useQuery({
     queryKey: ['member-buddies'],
@@ -41,15 +41,34 @@ function MemberBuddiesPage() {
     queryFn: () =>
       listBuddyMessagesFn({ data: { connectionId: activeBuddy!.connectionId } }),
     enabled: Boolean(activeBuddy),
-    refetchInterval: activeBuddy ? 15_000 : false,
+    refetchInterval: activeBuddy ? 3_000 : false,
+    refetchIntervalInBackground: false,
   })
 
   // Supabase Realtime live updates for the active chat thread
   useEffect(() => {
     if (!activeBuddy || !isSupabaseConfigured()) return
     const supabase = createBrowserSupabase()
+    const appendUnique = (incoming: BuddyMessageRow) => {
+      qc.setQueryData<BuddyMessageRow[]>(
+        ['buddy-messages', activeBuddy.connectionId],
+        (prev = []) => {
+          if (prev.some((m) => m.id === incoming.id)) return prev
+          return [...prev, incoming]
+        }
+      )
+    }
+
     const channel = supabase
-      .channel(`buddy-chat-${activeBuddy.connectionId}`)
+      .channel(`buddy-chat-${activeBuddy.connectionId}`, {
+        config: { broadcast: { self: false } },
+      })
+      .on('broadcast', { event: 'new_message' }, ({ payload }) => {
+        const msg = payload as BuddyMessageRow | undefined
+        if (msg?.id && msg.connectionId === activeBuddy.connectionId) {
+          appendUnique(msg)
+        }
+      })
       .on(
         'postgres_changes',
         {
@@ -66,27 +85,20 @@ function MemberBuddiesPage() {
             body: string
             created_at: string
           }
-          qc.setQueryData<BuddyMessageRow[]>(
-            ['buddy-messages', activeBuddy.connectionId],
-            (prev = []) => {
-              if (prev.some((m) => m.id === row.id)) return prev
-              return [
-                ...prev,
-                {
-                  id: row.id,
-                  connectionId: row.connection_id,
-                  senderMembershipId: row.sender_membership_id,
-                  body: row.body,
-                  createdAt: row.created_at,
-                },
-              ]
-            }
-          )
+          appendUnique({
+            id: row.id,
+            connectionId: row.connection_id,
+            senderMembershipId: row.sender_membership_id,
+            body: row.body,
+            createdAt: row.created_at,
+          })
         }
       )
       .subscribe()
 
+    channelRef.current = channel
     return () => {
+      channelRef.current = null
       void supabase.removeChannel(channel)
     }
   }, [activeBuddy, qc])
@@ -146,22 +158,52 @@ function MemberBuddiesPage() {
 
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault()
-    if (!activeBuddy || !draft.trim() || sendingMsg) return
-    setSendingMsg(true)
+    if (!activeBuddy || !draft.trim()) return
+    const text = draft.trim()
+    const connectionId = activeBuddy.connectionId
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    const optimistic: BuddyMessageRow = {
+      id: tempId,
+      connectionId,
+      senderMembershipId: myId ?? '',
+      body: text,
+      createdAt: new Date().toISOString(),
+    }
+
+    // Clear input and render bubble immediately (0ms perceived latency)
+    setDraft('')
     setError(null)
+    qc.setQueryData<BuddyMessageRow[]>(
+      ['buddy-messages', connectionId],
+      (prev = []) => [...prev, optimistic]
+    )
+
     try {
-      const msg = await sendBuddyMessageFn({
-        data: { connectionId: activeBuddy.connectionId, body: draft.trim() },
+      const saved = await sendBuddyMessageFn({
+        data: { connectionId, body: text },
       })
-      setDraft('')
       qc.setQueryData<BuddyMessageRow[]>(
-        ['buddy-messages', activeBuddy.connectionId],
-        (prev = []) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
+        ['buddy-messages', connectionId],
+        (prev = []) => {
+          const withoutTemp = prev.filter((m) => m.id !== tempId)
+          return withoutTemp.some((m) => m.id === saved.id)
+            ? withoutTemp
+            : [...withoutTemp, saved]
+        }
       )
+      // Broadcast over WebSocket for near-instant peer delivery
+      void channelRef.current?.send({
+        type: 'broadcast',
+        event: 'new_message',
+        payload: saved,
+      })
     } catch (err) {
+      qc.setQueryData<BuddyMessageRow[]>(
+        ['buddy-messages', connectionId],
+        (prev = []) => prev.filter((m) => m.id !== tempId)
+      )
+      setDraft(text)
       setError(err instanceof Error ? err.message : 'Unable to send message.')
-    } finally {
-      setSendingMsg(false)
     }
   }
 
@@ -225,7 +267,7 @@ function MemberBuddiesPage() {
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div
-                        className="max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed"
+                        className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed transition-opacity ${m.id.startsWith('temp-') ? 'opacity-70' : 'opacity-100'}`}
                         style={
                           mine
                             ? { background: 'var(--fc-action)', color: 'var(--fc-on-action)' }
@@ -264,11 +306,11 @@ function MemberBuddiesPage() {
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Write a message..."
-                className="flex-1 rounded-xl border border-[var(--fc-rule)] bg-black/40 px-3 py-2 text-xs text-[var(--fc-ink)] outline-none placeholder:text-[var(--fc-ink-faint)]"
+                className="flex-1 rounded-xl border border-[var(--fc-rule)] bg-black/40 px-3.5 py-2.5 text-[16px] sm:text-sm text-[var(--fc-ink)] outline-none focus:border-white/25 placeholder:text-[var(--fc-ink-faint)]"
               />
               <button
                 type="submit"
-                disabled={sendingMsg || !draft.trim()}
+                disabled={!draft.trim()}
                 aria-label="Send message"
                 className="fc-action-btn inline-flex h-9 w-9 shrink-0 items-center justify-center disabled:opacity-40"
               >
@@ -323,7 +365,7 @@ function MemberBuddiesPage() {
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                 placeholder="Enter member code (e.g. IYT-102)"
-                className="flex-1 rounded-xl border border-[var(--fc-rule)] bg-[var(--fc-raised-solid)] px-3.5 py-2.5 font-mono text-xs uppercase text-[var(--fc-ink)] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[var(--fc-ink-faint)] disabled:opacity-50"
+                className="flex-1 rounded-xl border border-[var(--fc-rule)] bg-[var(--fc-raised-solid)] px-3.5 py-2.5 font-mono text-[16px] sm:text-xs uppercase text-[var(--fc-ink)] outline-none placeholder:font-sans placeholder:normal-case placeholder:text-[var(--fc-ink-faint)] disabled:opacity-50"
               />
               <button
                 type="submit"
