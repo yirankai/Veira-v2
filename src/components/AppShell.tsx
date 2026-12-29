@@ -166,7 +166,9 @@ export function AppShell({
               className="rounded-full border p-1.5 transition-opacity hover:opacity-80"
               style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
             >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1">
+                {theme === 'dark' ? 'Light' : 'Dark'}
+              </span>
             </button>
             <Button
               size="sm"
@@ -206,6 +208,10 @@ export function AppShell({
               >
                 <Icon className="h-4 w-4" />
                 <span>{item.label}</span>
+                <span
+                  className="h-1 w-1 rounded-full transition-opacity"
+                  style={{ background: 'var(--heat-62)', opacity: active ? 1 : 0 }}
+                />
               </Link>
             )
           })}

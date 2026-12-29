@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Button, Input, Label, TextField } from '@heroui/react'
-import { Mail, QrCode, ShieldCheck, ArrowRight } from 'lucide-react'
-import { GymHeroScene3D } from '@/components/three/GymHeroScene3D'
+import { Mail, ShieldCheck, ArrowRight } from 'lucide-react'
+import { VeiraLogo } from '@/components/VeiraLogo'
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
 
 export const Route = createFileRoute('/login')({
@@ -60,21 +60,21 @@ function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0d12] px-4 py-12">
-      <GymHeroScene3D />
-
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-[#121720]/90 p-7 shadow-2xl backdrop-blur-md">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="fc-card relative z-10 w-full max-w-md p-7 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 ring-1 ring-emerald-500/35">
-            <QrCode className="h-5 w-5 text-emerald-400" />
-          </div>
+          <VeiraLogo size={38} />
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">Veira</h1>
-            <p className="text-xs text-slate-400">Gym Management &amp; Digital Logbook</p>
+            <p className="text-[10px] font-semibold tracking-[0.16em] uppercase" style={{ color: 'var(--fc-ink-soft)' }}>
+              Veira
+            </p>
+            <h1 className="fc-display text-xl tracking-tight">Gym Management App</h1>
           </div>
         </div>
 
-        <div className="mb-5 flex gap-2 rounded-xl bg-white/[0.04] p-1">
+        <div className="fc-lit-rule mb-5" />
+
+        <div className="mb-5 flex gap-1.5 rounded-full border p-1" style={{ borderColor: 'var(--fc-rule)', background: 'rgba(255,255,255,0.03)' }}>
           <button
             type="button"
             onClick={() => {
@@ -82,11 +82,11 @@ function LoginPage() {
               setError(null)
               setMessage(null)
             }}
-            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
-              mode === 'password'
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            className="flex-1 rounded-full py-2 text-xs font-semibold transition-colors"
+            style={{
+              background: mode === 'password' ? 'var(--fc-action)' : 'transparent',
+              color: mode === 'password' ? 'var(--fc-on-action)' : 'var(--fc-ink-soft)',
+            }}
           >
             Password
           </button>
@@ -97,11 +97,11 @@ function LoginPage() {
               setError(null)
               setMessage(null)
             }}
-            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
-              mode === 'magic'
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            className="flex-1 rounded-full py-2 text-xs font-semibold transition-colors"
+            style={{
+              background: mode === 'magic' ? 'var(--fc-action)' : 'transparent',
+              color: mode === 'magic' ? 'var(--fc-on-action)' : 'var(--fc-ink-soft)',
+            }}
           >
             Magic Link
           </button>
@@ -109,11 +109,12 @@ function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <TextField name="email" type="email" isRequired value={email} onChange={setEmail}>
-            <Label className="text-xs text-slate-300">Email address</Label>
+            <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Email address</Label>
             <Input
               placeholder="you@example.com"
               autoComplete="email"
-              className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white placeholder:text-slate-500"
+              className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+              style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
             />
           </TextField>
 
@@ -125,23 +126,24 @@ function LoginPage() {
               value={password}
               onChange={setPassword}
             >
-              <Label className="text-xs text-slate-300">Password</Label>
+              <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Password</Label>
               <Input
                 placeholder="••••••••"
                 autoComplete="current-password"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white placeholder:text-slate-500"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+                style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
               />
             </TextField>
           )}
 
           {error && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-200">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
               {message}
             </div>
           )}
@@ -167,17 +169,17 @@ function LoginPage() {
         </form>
 
         {!configured && (
-          <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
-            <p className="font-medium">Demo Preview Mode</p>
-            <p className="mt-1 text-amber-200/80">
-              No live Supabase URL is connected. You can still inspect the UI flows once configured with your project keys.
+          <div className="mt-5 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-xs text-orange-200">
+            <p className="font-medium">Preview Setup Required</p>
+            <p className="mt-1 text-orange-200/80">
+              Add your Supabase environment variables to connect live authentication.
             </p>
           </div>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500/80" />
-          R.A. 10173 privacy-minimized
+        <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px]" style={{ color: 'var(--fc-ink-faint)' }}>
+          <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--heat-80)' }} />
+          R.A. 10173 privacy-minimized · Veira v0.1.0
         </div>
       </div>
     </div>

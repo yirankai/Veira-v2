@@ -124,3 +124,28 @@ html.light body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Override HeroUI v3 default blue accent with Veira Graphite/White/Orange system */
+:root,
+html.light {
+  --accent: var(--fc-action);
+  --accent-foreground: var(--fc-on-action);
+  --focus: #ff6b1a;
+  --field-focus: rgba(255, 107, 26, 0.35);
+}
+
+button[data-slot="button"][class*="primary"],
+button[class*="bg-accent"],
+.button--primary {
+  background: var(--fc-action) !important;
+  color: var(--fc-on-action) !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 24px -10px rgba(255, 255, 255, 0.25) !important;
+}
+
+html.light button[data-slot="button"][class*="primary"],
+html.light button[class*="bg-accent"],
+html.light .button--primary {
+  box-shadow: 0 8px 24px -10px rgba(28, 19, 14, 0.25) !important;
+}

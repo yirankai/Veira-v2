@@ -51,7 +51,7 @@ function StaffCashPage() {
         },
       })
       setResult(
-        `Logged ${formatPhp(Number(amount))} cash receipt as pending_verification for owner approval.`
+        `Logged ${formatPhp(Number(amount))} cash receipt — awaiting owner verification.`
       )
       setNotes('')
       void qc.invalidateQueries({ queryKey: ['live-floor'] })
@@ -66,22 +66,19 @@ function StaffCashPage() {
     <AppShell role="staff">
       <div className="mx-auto max-w-lg space-y-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <Banknote className="h-5 w-5 text-emerald-400" />
+          <h1 className="fc-display flex items-center gap-2 text-2xl tracking-tight">
+            <Banknote className="h-5 w-5" style={{ color: 'var(--heat-62)' }} />
             Log Cash Receipt
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>
             Append-only money trail. Staff entries start as{' '}
-            <span className="text-blue-300">pending_verification</span> until the owner confirms.
+            <span style={{ color: 'var(--fc-pending)' }}>Pending Verification</span> until the owner confirms.
           </p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-white/10 bg-[#121720] p-6"
-        >
+        <form onSubmit={handleSubmit} className="fc-card space-y-4 p-6">
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Member</label>
+            <label className="mb-1 block text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Member</label>
             <select
               value={membershipId}
               onChange={(e) => {
@@ -90,7 +87,8 @@ function StaffCashPage() {
                 const found = membersQuery.data?.find((m) => m.membershipId === id)
                 if (found) setAmount(String(found.monthlyAmountPhp))
               }}
-              className="w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+              style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
               required
             >
               <option value="">Select member...</option>
@@ -104,31 +102,34 @@ function StaffCashPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <TextField name="amount" value={amount} onChange={setAmount} isRequired>
-              <Label className="text-xs text-slate-300">Amount (PHP)</Label>
+              <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Amount (PHP)</Label>
               <Input
                 type="number"
                 min="1"
                 step="0.01"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+                style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
               />
             </TextField>
 
             <TextField name="months" value={months} onChange={setMonths} isRequired>
-              <Label className="text-xs text-slate-300">Months Covered</Label>
+              <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Months Covered</Label>
               <Input
                 type="number"
                 min="1"
                 max="24"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+                style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
               />
             </TextField>
           </div>
 
           <TextField name="notes" value={notes} onChange={setNotes}>
-            <Label className="text-xs text-slate-300">Receipt note (optional)</Label>
+            <Label className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>Receipt note (optional)</Label>
             <Input
-              placeholder="e.g., Paid ₱650 cash before bench press"
-              className="mt-1 w-full rounded-xl border border-white/10 bg-[#0b1017] px-3 py-2.5 text-sm text-white"
+              placeholder="e.g., Paid cash at front desk"
+              className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#ff6b1a] focus:outline-none"
+              style={{ borderColor: 'var(--fc-rule)', background: 'rgba(0,0,0,0.28)', color: 'var(--fc-ink)' }}
             />
           </TextField>
 
