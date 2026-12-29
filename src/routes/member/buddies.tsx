@@ -272,9 +272,16 @@ function MemberBuddiesPage() {
                 </button>
                 <AvatarCircle name={activeBuddy.displayName} size="sm" />
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold leading-tight">
-                    {activeBuddy.displayName}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-[15px] font-semibold leading-tight">
+                      {activeBuddy.displayName}
+                    </p>
+                    {activeBuddy.peerRole === 'owner' && (
+                      <span className="shrink-0 rounded-full bg-[#ff540d]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ff942b]">
+                        Owner
+                      </span>
+                    )}
+                  </div>
                   <p className="font-mono text-[10px]" style={{ color: 'var(--fc-ink-faint)' }}>
                     {activeBuddy.memberCode}
                   </p>
@@ -588,9 +595,16 @@ function MemberBuddiesPage() {
                     >
                       <AvatarCircle name={b.displayName} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-semibold leading-snug text-white">
-                          {b.displayName}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-[15px] font-semibold leading-snug text-white">
+                            {b.displayName}
+                          </p>
+                          {b.peerRole === 'owner' && (
+                            <span className="shrink-0 rounded-full bg-[#ff540d]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ff942b]">
+                              Owner
+                            </span>
+                          )}
+                        </div>
                         <p
                           className={`truncate text-[13px] leading-snug ${
                             isUnreadStyle ? 'font-semibold text-white' : 'text-white/50'

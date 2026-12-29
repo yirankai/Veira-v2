@@ -179,7 +179,7 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
     const pushResult = await sendDuesPingPush(mem.user_id, {
       title: `${gym.name} · Gentle Reminder`,
       body: message,
-      url: '/member',
+      url: '/member/buddies',
       tag: 'dues-ping',
     })
 
@@ -190,6 +190,74 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
         channel: pushResult.sent > 0 ? 'web_push' : 'in_app',
       })
       .eq('id', pingRow.id)
+
+    // Also deliver the ping directly into Messages with the Gym Owner as sender
+    try {
+      const { data: ownerMem } = await admin
+        .from('gym_memberships')
+        .select('id')
+        .eq('gym_id', staff.gym_id)
+        .eq('role', 'owner')
+        .eq('status', 'active')
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+
+      const ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      if (ownerSenderId && ownerSenderId !== mem.id) {
+        const { data: existingConn } = await admin
+          .from('buddy_connections')
+          .select('id, status')
+          .eq('gym_id', staff.gym_id)
+          .or(
+            `and(requester_membership_id.eq.${ownerSenderId},addressee_membership_id.eq.${mem.id}),and(requester_membership_id.eq.${mem.id},addressee_membership_id.eq.${ownerSenderId})`
+          )
+          .maybeSingle()
+
+        let connectionId: string | null = null
+        if (existingConn) {
+          connectionId = existingConn.id as string
+          if (existingConn.status !== 'accepted') {
+            await admin
+              .from('buddy_connections')
+              .update({
+                status: 'accepted',
+                blocked_by_membership_id: null,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', connectionId)
+          }
+        } else {
+          const { data: createdConn } = await admin
+            .from('buddy_connections')
+            .insert({
+              gym_id: staff.gym_id,
+              requester_membership_id: ownerSenderId,
+              addressee_membership_id: mem.id,
+              status: 'accepted',
+            })
+            .select('id')
+            .single()
+          connectionId = (createdConn?.id as string | undefined) ?? null
+        }
+
+        if (connectionId) {
+          const safeBody = message.trim().slice(0, 500)
+          await admin.from('buddy_messages').insert({
+            gym_id: staff.gym_id,
+            connection_id: connectionId,
+            sender_membership_id: ownerSenderId,
+            body: safeBody,
+          })
+          await admin
+            .from('buddy_connections')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', connectionId)
+        }
+      }
+    } catch {
+      // Do not fail payment ping if Messages tables are not migrated yet
+    }
 
     await admin.from('audit_logs').insert({
       gym_id: staff.gym_id,

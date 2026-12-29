@@ -26,6 +26,7 @@ export interface BuddySummary {
   peerMembershipId: string
   displayName: string
   memberCode: string
+  peerRole?: 'owner' | 'staff' | 'member'
   status: 'pending' | 'accepted' | 'blocked'
   updatedAt: string
   lastMessageBody?: string | null
@@ -89,11 +90,11 @@ export const listBuddiesFn = createServerFn({ method: 'GET' })
       )
     )
 
-    const peerMap = new Map<string, { displayName: string; memberCode: string }>()
+    const peerMap = new Map<string, { displayName: string; memberCode: string; role: 'owner' | 'staff' | 'member' }>()
     if (peerIds.length > 0) {
       const { data: peers } = await admin
         .from('gym_memberships')
-        .select('id, member_code, profiles(nickname, full_name)')
+        .select('id, member_code, role, profiles(nickname, full_name)')
         .eq('gym_id', me.gym_id)
         .in('id', peerIds)
 
@@ -102,6 +103,7 @@ export const listBuddiesFn = createServerFn({ method: 'GET' })
         peerMap.set(p.id as string, {
           displayName: safeDisplayName(prof),
           memberCode: p.member_code as string,
+          role: (p.role as 'owner' | 'staff' | 'member') || 'member',
         })
       }
     }
@@ -119,12 +121,14 @@ export const listBuddiesFn = createServerFn({ method: 'GET' })
       const peer = peerMap.get(peerMembershipId) ?? {
         displayName: 'Member',
         memberCode: '—',
+        role: 'member' as const,
       }
       const item: BuddySummary = {
         connectionId: c.id as string,
         peerMembershipId,
         displayName: peer.displayName,
         memberCode: peer.memberCode,
+        peerRole: peer.role,
         status: c.status as BuddySummary['status'],
         updatedAt: c.updated_at as string,
       }
