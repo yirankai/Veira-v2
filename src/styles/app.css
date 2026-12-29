@@ -3,19 +3,19 @@
 
 :root {
   /* Veira Graphite (dark, default) — exact preserved tokens */
-  --fc-ground: #0b0c0f;
-  --fc-ground-high: #13151b;
-  --fc-ground-low: #060709;
-  --fc-raised: #15171c;
-  --fc-raised-solid: #15171c;
-  --fc-nav-bg: #0b0c0f;
+  --fc-ground: #000000;
+  --fc-ground-high: #0a0a0a;
+  --fc-ground-low: #000000;
+  --fc-raised: #141414;
+  --fc-raised-solid: #141414;
+  --fc-nav-bg: #000000;
   --fc-ink: #f5f6f8;
   --fc-ink-soft: rgba(245, 246, 248, 0.62);
   --fc-ink-faint: rgba(245, 246, 248, 0.4);
-  --fc-rule: rgba(245, 246, 248, 0.1);
+  --fc-rule: rgba(255, 255, 255, 0.08);
   --fc-edge: rgba(255, 255, 255, 0.14);
   --fc-action: #ffffff;
-  --fc-on-action: #0a0b0d;
+  --fc-on-action: #000000;
 
   /* Veira Heat ramp */
   --heat-0: #1a0503;

@@ -17,7 +17,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'Veira — Gym Management App' },
-      { name: 'theme-color', content: '#0b0c0f' },
+      { name: 'theme-color', content: '#000000' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { name: 'apple-mobile-web-app-title', content: 'Veira' },
@@ -41,7 +41,7 @@ function RootDocument() {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-[#0b0c0f] text-[#f5f6f8] antialiased">
+      <body className="min-h-screen bg-black text-[#f5f6f8] antialiased">
         <QueryClientProvider client={queryClient}>
           <Outlet />
         </QueryClientProvider>
