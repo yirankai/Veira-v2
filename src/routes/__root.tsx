@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   HeadContent,
   Outlet,
@@ -5,6 +6,7 @@ import {
   createRootRouteWithContext,
 } from '@tanstack/react-router'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { VeiraLoader } from '@/components/VeiraLoader'
 import appCss from '../styles/app.css?url'
 
 export interface RouterContext {
@@ -36,6 +38,18 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootDocument() {
   const { queryClient } = Route.useRouteContext()
+  const [showSplash, setShowSplash] = useState(true)
+  const [splashLeaving, setSplashLeaving] = useState(false)
+
+  useEffect(() => {
+    const t1 = window.setTimeout(() => setSplashLeaving(true), 850)
+    const t2 = window.setTimeout(() => setShowSplash(false), 1200)
+    return () => {
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+    }
+  }, [])
+
   return (
     <html lang="en" className="dark">
       <head>
@@ -45,6 +59,7 @@ function RootDocument() {
         <QueryClientProvider client={queryClient}>
           <Outlet />
         </QueryClientProvider>
+        {showSplash && <VeiraLoader leaving={splashLeaving} />}
         <Scripts />
       </body>
     </html>
