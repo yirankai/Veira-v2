@@ -194,17 +194,21 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
 
     // Also deliver the ping directly into Messages with the Gym Owner as sender
     try {
-      const { data: ownerMem } = await admin
-        .from('gym_memberships')
-        .select('id')
-        .eq('gym_id', staff.gym_id)
-        .eq('role', 'owner')
-        .eq('status', 'active')
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle()
-
-      const ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      // Always send as the signed-in owner when an owner clicks Ping;
+      // if staff clicks Ping, fall back to the newest active owner (not legacy seed).
+      let ownerSenderId = staff.id
+      if (staff.role !== 'owner') {
+        const { data: ownerMem } = await admin
+          .from('gym_memberships')
+          .select('id')
+          .eq('gym_id', staff.gym_id)
+          .eq('role', 'owner')
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      }
       if (ownerSenderId && ownerSenderId !== mem.id) {
         const { data: existingConn } = await admin
           .from('buddy_connections')
@@ -364,17 +368,21 @@ export const pingMemberDirectFn = createServerFn({ method: 'POST' })
 
     // Deliver directly into Messages with the Gym Owner as sender
     try {
-      const { data: ownerMem } = await admin
-        .from('gym_memberships')
-        .select('id')
-        .eq('gym_id', staff.gym_id)
-        .eq('role', 'owner')
-        .eq('status', 'active')
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle()
-
-      const ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      // Always send as the signed-in owner when an owner clicks Ping;
+      // if staff clicks Ping, fall back to the newest active owner (not legacy seed).
+      let ownerSenderId = staff.id
+      if (staff.role !== 'owner') {
+        const { data: ownerMem } = await admin
+          .from('gym_memberships')
+          .select('id')
+          .eq('gym_id', staff.gym_id)
+          .eq('role', 'owner')
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        ownerSenderId = (ownerMem?.id as string | undefined) || staff.id
+      }
       if (ownerSenderId && ownerSenderId !== mem.id) {
         const { data: existingConn } = await admin
           .from('buddy_connections')
