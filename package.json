@@ -1,0 +1,48 @@
+{
+  "name": "floorcheck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@heroui/react": "^3.0.0",
+    "@heroui/styles": "^3.0.0",
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.4",
+    "@tailwindcss/vite": "^4.1.4",
+    "@tanstack/react-query": "^5.74.4",
+    "@tanstack/react-router": "^1.120.0",
+    "@tanstack/react-start": "^1.169.0",
+    "@tanstack/react-table": "^8.21.3",
+    "@yudiel/react-qr-scanner": "^2.3.1",
+    "idb-keyval": "^6.2.1",
+    "lucide-react": "^0.511.0",
+    "nitro": "^3.0.26122300",
+    "react": "^19.1.0",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "^19.1.0",
+    "react-qr-code": "^2.0.15",
+    "tailwindcss": "^4.1.4",
+    "three": "^0.175.0",
+    "web-push": "^3.6.7",
+    "zod": "^3.24.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.175.0",
+    "@types/web-push": "^3.6.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.6",
+    "vite-tsconfig-paths": "^5.1.4"
+  }
+}

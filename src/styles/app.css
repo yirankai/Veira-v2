@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+:root {
+  /* Veira Graphite (dark, default) */
+  --fc-ground: #0b0c0f;
+  --fc-ground-high: #13151b;
+  --fc-ground-low: #060709;
+  --fc-raised: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%);
+  --fc-raised-solid: #15171c;
+  --fc-nav-bg: rgba(11, 12, 16, 0.82);
+  --fc-ink: #f5f6f8;
+  --fc-ink-soft: rgba(245, 246, 248, 0.58);
+  --fc-ink-faint: rgba(245, 246, 248, 0.36);
+  --fc-rule: rgba(245, 246, 248, 0.1);
+  --fc-edge: rgba(255, 255, 255, 0.12);
+  --fc-action: #ffffff;
+  --fc-on-action: #0a0b0d;
+
+  /* Veira Heat ramp */
+  --heat-0: #1a0503;
+  --heat-20: #5c0e05;
+  --heat-42: #c72508;
+  --heat-62: #ff540d;
+  --heat-80: #ff942b;
+  --heat-92: #ffd185;
+  --heat-100: #fff4db;
+
+  /* Standing semantics */
+  --fc-paid: #34d399;
+  --fc-grace: #ff942b;
+  --fc-pending: #facc15;
+  --fc-pending-amt: #ff942b;
+  --fc-overdue: #f04438;
+}
+
+html.light {
+  /* Veira Warm Orange (light) */
+  --fc-ground: #fdf0e4;
+  --fc-ground-high: #ffe8d4;
+  --fc-ground-low: #f7e4d3;
+  --fc-raised: linear-gradient(180deg, rgba(255, 250, 245, 0.82) 0%, rgba(255, 241, 229, 0.62) 100%);
+  --fc-raised-solid: #fff5ec;
+  --fc-nav-bg: rgba(252, 235, 220, 0.82);
+  --fc-ink: #1c130e;
+  --fc-ink-soft: rgba(28, 19, 14, 0.64);
+  --fc-ink-faint: rgba(28, 19, 14, 0.42);
+  --fc-rule: rgba(140, 62, 18, 0.14);
+  --fc-edge: rgba(255, 252, 248, 0.9);
+  --fc-action: #1c130e;
+  --fc-on-action: #fff5ec;
+
+  --fc-paid: #059669;
+  --fc-grace: #d9580b;
+  --fc-pending: #ca8a04;
+  --fc-pending-amt: #d9580b;
+  --fc-overdue: #c72508;
+}
+
+html,
+body {
+  background:
+    radial-gradient(95% 42% at 88% -4%, rgba(255, 84, 13, 0.22) 0%, rgba(255, 148, 43, 0.06) 38%, transparent 70%),
+    radial-gradient(75% 40% at 0% 62%, rgba(255, 148, 43, 0.06) 0%, transparent 65%),
+    linear-gradient(180deg, var(--fc-ground-high) 0%, var(--fc-ground) 44%, var(--fc-ground-low) 100%);
+  background-attachment: fixed;
+  color: var(--fc-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+html.light,
+html.light body {
+  background:
+    radial-gradient(110% 48% at 92% -4%, rgba(255, 84, 13, 0.34) 0%, rgba(255, 148, 43, 0.2) 42%, transparent 74%),
+    radial-gradient(90% 46% at -8% 48%, rgba(255, 148, 43, 0.22) 0%, rgba(255, 209, 133, 0.12) 48%, transparent 72%),
+    linear-gradient(180deg, #ffe8d4 0%, #fdf0e4 44%, #f7e4d3 100%);
+  background-attachment: fixed;
+}
+
+.fc-display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-card {
+  background: var(--fc-raised);
+  border: 1px solid var(--fc-rule);
+  border-top-color: var(--fc-edge);
+  border-radius: 1.375rem;
+  backdrop-filter: blur(12px);
+}
+
+.fc-nav {
+  background: var(--fc-nav-bg);
+  border-color: var(--fc-rule);
+  backdrop-filter: blur(16px);
+}
+
+.fc-lit-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--heat-42), var(--heat-80), var(--fc-rule) 75%);
+}
+
+.fc-action-btn {
+  background: var(--fc-action);
+  color: var(--fc-on-action);
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

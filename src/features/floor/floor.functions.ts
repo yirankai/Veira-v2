@@ -1,0 +1,216 @@
+import { createServerFn } from '@tanstack/react-start'
+import { authMiddleware, assertGymRole } from '@/server/auth-middleware'
+import { createAdminSupabase } from '@/lib/supabase/admin'
+import { sendDuesPingPush } from '@/server/push.server'
+import { pingMemberSchema } from '@/lib/schemas'
+import { computeStanding, formatPhp, STANDING_RANK, type FloorStanding, type WorkoutFocus } from '@/lib/standing'
+
+export interface LiveFloorMember {
+  checkin_id: string
+  membership_id: string
+  user_id: string
+  member_code: string
+  full_name: string
+  nickname: string | null
+  avatar_path: string | null
+  plan_name: string
+  monthly_amount_php: number
+  paid_through_date: string | null
+  checked_in_at: string
+  expires_at: string
+  extended_once: boolean
+  source: 'qr_scan' | 'staff_manual' | 'offline_sync'
+  standing: FloorStanding
+  days_past_due: number
+  has_pending_payment: boolean
+  ping_sent_this_visit: boolean
+  ping_sent_at: string | null
+  workout_focus?: WorkoutFocus | null
+}
+
+export const getLiveFloorFn = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const staff = assertGymRole(context.membership, ['staff', 'owner'])
+    const admin = createAdminSupabase()
+
+    // Prefer Postgres RPC get_live_floor (Asia/Manila strict sorting)
+    const { data, error } = await admin.rpc('get_live_floor', {
+      p_gym_id: staff.gym_id,
+    })
+
+    if (error) {
+      throw new Error(`Failed to load live floor: ${error.message}`)
+    }
+
+    const rawRows = (data ?? []) as LiveFloorMember[]
+    const checkinIds = rawRows.map((r) => r.checkin_id)
+    const focusMap = new Map<string, WorkoutFocus>()
+
+    if (checkinIds.length > 0) {
+      const { data: focusLogs } = await admin
+        .from('audit_logs')
+        .select('target_id, metadata')
+        .eq('gym_id', staff.gym_id)
+        .eq('action', 'checkin.qr')
+        .in('target_id', checkinIds)
+
+      for (const log of focusLogs ?? []) {
+        const meta = log.metadata as Record<string, unknown> | null
+        const wf = meta?.workout_focus
+        if (
+          log.target_id &&
+          (wf === 'upper' || wf === 'lower' || wf === 'cardio' || wf === 'full_body')
+        ) {
+          focusMap.set(String(log.target_id), wf)
+        }
+      }
+    }
+
+    const rows = rawRows.map((r) => ({
+      ...r,
+      monthly_amount_php: Number(r.monthly_amount_php),
+      days_past_due: Number(r.days_past_due),
+      workout_focus: r.workout_focus ?? focusMap.get(r.checkin_id) ?? null,
+    }))
+
+    rows.sort((a, b) => {
+      const rankDiff = STANDING_RANK[a.standing] - STANDING_RANK[b.standing]
+      if (rankDiff !== 0) return rankDiff
+      if (b.days_past_due !== a.days_past_due) return b.days_past_due - a.days_past_due
+      return new Date(a.checked_in_at).getTime() - new Date(b.checked_in_at).getTime()
+    })
+
+    return {
+      gymId: staff.gym_id,
+      gymName: staff.gyms.name,
+      gymSlug: staff.gyms.slug,
+      floor: rows,
+    }
+  })
+
+export const pingMemberFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => pingMemberSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const staff = assertGymRole(context.membership, ['staff', 'owner'])
+    const admin = createAdminSupabase()
+
+    const { data: checkin, error: checkinErr } = await admin
+      .from('floor_checkins')
+      .select(
+        `id, gym_id, membership_id,
+         gym_memberships!inner(id, user_id, monthly_amount_php, paid_through_date,
+           gyms!inner(name, grace_days, gcash_account_name, gcash_number))`
+      )
+      .eq('id', data.checkinId)
+      .eq('gym_id', staff.gym_id)
+      .single()
+
+    if (checkinErr || !checkin) {
+      throw new Error('NOT_FOUND: Active floor check-in not found.')
+    }
+
+    const mem = Array.isArray(checkin.gym_memberships)
+      ? checkin.gym_memberships[0]
+      : checkin.gym_memberships
+    const gym = Array.isArray(mem.gyms) ? mem.gyms[0] : mem.gyms
+
+    const { data: pendingPayment } = await admin
+      .from('payment_records')
+      .select('id')
+      .eq('membership_id', mem.id)
+      .eq('verification_status', 'pending_verification')
+      .limit(1)
+      .maybeSingle()
+
+    const standing = computeStanding({
+      paidThroughDate: mem.paid_through_date,
+      graceDays: gym.grace_days,
+      hasPendingPayment: Boolean(pendingPayment),
+    })
+
+    if (standing.standing === 'paid') {
+      throw new Error('PING_BLOCKED: This member is already paid.')
+    }
+    if (standing.standing === 'pending_verification') {
+      throw new Error(
+        'PING_BLOCKED: Member already submitted payment proof awaiting verification.'
+      )
+    }
+
+    const overduePhrase =
+      standing.daysPastDue >= 999
+        ? 'currently unpaid'
+        : `${standing.daysPastDue} day${standing.daysPastDue === 1 ? '' : 's'} past due`
+
+    const gcashLine = gym.gcash_number
+      ? `GCash: ${gym.gcash_account_name || gym.name} (${gym.gcash_number}).`
+      : 'Please see the front desk for GCash / QR Ph details.'
+
+    const message =
+      data.customMessage?.trim() ||
+      `Hi! Friendly reminder from ${gym.name}: your membership (${formatPhp(
+        Number(mem.monthly_amount_php)
+      )}) is ${overduePhrase}. ${gcashLine} Submit your ref in Veira once sent. Salamat!`
+
+    // Enforce uq_one_ping_per_visit BEFORE attempting push send
+    const { data: pingRow, error: pingErr } = await admin
+      .from('payment_pings')
+      .insert({
+        gym_id: staff.gym_id,
+        membership_id: mem.id,
+        checkin_id: checkin.id,
+        sent_by: context.userId,
+        channel: 'web_push',
+        message,
+        delivery_status: 'queued',
+      })
+      .select('id, sent_at')
+      .single()
+
+    if (pingErr) {
+      if (pingErr.code === '23505') {
+        throw new Error('ALREADY_PINGED: A reminder was already sent for this visit.')
+      }
+      throw new Error(`Could not record ping: ${pingErr.message}`)
+    }
+
+    const pushResult = await sendDuesPingPush(mem.user_id, {
+      title: `${gym.name} · Gentle Reminder`,
+      body: message,
+      url: '/member',
+      tag: 'dues-ping',
+    })
+
+    await admin
+      .from('payment_pings')
+      .update({
+        delivery_status: pushResult.sent > 0 ? 'delivered' : 'in_app_only',
+        channel: pushResult.sent > 0 ? 'web_push' : 'in_app',
+      })
+      .eq('id', pingRow.id)
+
+    await admin.from('audit_logs').insert({
+      gym_id: staff.gym_id,
+      actor_id: context.userId,
+      action: 'ping.sent',
+      target_type: 'floor_checkins',
+      target_id: checkin.id,
+      metadata: {
+        membership_id: mem.id,
+        standing: standing.standing,
+        days_past_due: standing.daysPastDue,
+        push_sent: pushResult.sent,
+        push_removed: pushResult.removed,
+      },
+    })
+
+    return {
+      ok: true,
+      pingId: pingRow.id,
+      sentAt: pingRow.sent_at,
+      pushResult,
+      message,
+    }
+  })
