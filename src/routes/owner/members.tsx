@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import {
   MembersTable,
@@ -58,13 +57,7 @@ function OwnerMembersPage() {
     <AppShell role="owner">
       <div className="space-y-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <Users className="h-5 w-5 text-emerald-400" />
-            Member Roster &amp; Device Resets
-          </h1>
-          <p className="text-xs text-slate-400">
-            Manage active memberships, approve one-time phone swaps, and export CSV records.
-          </p>
+          <h1 className="fc-display text-2xl">Members</h1>
         </div>
 
         {notice && (

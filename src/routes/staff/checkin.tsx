@@ -135,10 +135,7 @@ function StaffCheckInPage() {
       <div className="mx-auto max-w-3xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Manual Desk Check-In</h1>
-            <p className="text-xs text-slate-400">
-              Quick-search fallback when a member has a dead battery or weak mobile data.
-            </p>
+            <h1 className="fc-display text-2xl">Manual Check-In</h1>
           </div>
           <div className="flex items-center gap-2">
             <span

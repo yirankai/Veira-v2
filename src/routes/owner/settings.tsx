@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input, Label, TextField } from '@heroui/react'
-import { Check, CheckCircle2, Copy, KeyRound, Plus, Settings, Trash2 } from 'lucide-react'
+import { Check, CheckCircle2, Copy, Plus, Trash2 } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import {
   getGymSettingsFn,
@@ -158,26 +158,14 @@ function OwnerSettingsPage() {
     <AppShell role="owner" gymName={name || query.data?.name} gymSlug={query.data?.slug}>
       <div className="mx-auto max-w-2xl space-y-5">
         <div>
-          <h1 className="fc-display flex items-center gap-2 text-2xl tracking-tight">
-            <Settings className="h-5 w-5" style={{ color: 'var(--heat-62)' }} />
-            Gym Profile &amp; Settings
-          </h1>
-          <p className="text-xs" style={{ color: 'var(--fc-ink-soft)' }}>
-            Configure your owner greeting name, extension window, default PHP rate, GCash payout details, and member invite codes.
-          </p>
+          <h1 className="fc-display text-2xl">Settings</h1>
         </div>
 
         {/* Invite-Only Single-Use Member Codes */}
         <section className="fc-card space-y-4 p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="fc-display flex items-center gap-2 text-base">
-                <KeyRound className="h-4 w-4" style={{ color: 'var(--heat-80)' }} />
-                Invite Codes (Single-Use)
-              </h2>
-              <p className="mt-0.5 text-xs" style={{ color: 'var(--fc-ink-soft)' }}>
-                Generate an expiring code per member. Once redeemed, it can never be reused.
-              </p>
+              <h2 className="fc-display text-base">Invite Codes</h2>
             </div>
           </div>
 

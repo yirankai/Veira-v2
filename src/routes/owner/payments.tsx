@@ -7,7 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table'
-import { AlertTriangle, Check, Receipt, X } from 'lucide-react'
+import { AlertTriangle, Check, X } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import {
   getOwnerPaymentsFn,
@@ -202,13 +202,7 @@ function OwnerPaymentsPage() {
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="fc-display flex items-center gap-2 text-xl sm:text-2xl">
-              <Receipt className="h-5 w-5 shrink-0" style={{ color: 'var(--heat-62)' }} />
-              Payments
-            </h1>
-            <p className="mt-1 text-xs" style={{ color: 'var(--fc-ink-soft)' }}>
-              Append-only ledger. Approving extends paid-through date atomically.
-            </p>
+            <h1 className="fc-display text-2xl">Payments</h1>
           </div>
           <span
             className="shrink-0 rounded-full border px-2.5 py-1 font-mono text-[11px] tabular-nums"
