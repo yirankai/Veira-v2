@@ -28,6 +28,9 @@ export interface BuddySummary {
   memberCode: string
   status: 'pending' | 'accepted' | 'blocked'
   updatedAt: string
+  lastMessageBody?: string | null
+  lastMessageAt?: string | null
+  lastMessageFromPeer?: boolean
 }
 
 export interface BuddyMessageRow {
@@ -134,6 +137,49 @@ export const listBuddiesFn = createServerFn({ method: 'GET' })
       } else if (c.status === 'blocked' && c.blocked_by_membership_id === me.id) {
         blocked.push(item)
       }
+    }
+
+    // Fetch latest message preview per accepted buddy thread (single fast query)
+    if (accepted.length > 0) {
+      const acceptedIds = accepted.map((a) => a.connectionId)
+      const { data: recentMsgs } = await admin
+        .from('buddy_messages')
+        .select('connection_id, sender_membership_id, body, created_at')
+        .eq('gym_id', me.gym_id)
+        .in('connection_id', acceptedIds)
+        .order('created_at', { ascending: false })
+        .limit(Math.max(acceptedIds.length * 4, 40))
+
+      const latestByConn = new Map<
+        string,
+        { body: string; created_at: string; sender_membership_id: string }
+      >()
+      for (const m of recentMsgs ?? []) {
+        const cid = m.connection_id as string
+        if (!latestByConn.has(cid)) {
+          latestByConn.set(cid, {
+            body: m.body as string,
+            created_at: m.created_at as string,
+            sender_membership_id: m.sender_membership_id as string,
+          })
+        }
+      }
+
+      for (const a of accepted) {
+        const last = latestByConn.get(a.connectionId)
+        if (last) {
+          a.lastMessageBody = last.body
+          a.lastMessageAt = last.created_at
+          a.lastMessageFromPeer = last.sender_membership_id !== me.id
+        }
+      }
+
+      // Sort inbox by most recent message activity first
+      accepted.sort((x, y) => {
+        const tx = new Date(x.lastMessageAt || x.updatedAt).getTime()
+        const ty = new Date(y.lastMessageAt || y.updatedAt).getTime()
+        return ty - tx
+      })
     }
 
     return {
