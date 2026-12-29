@@ -105,7 +105,7 @@ function OwnerSummaryPage() {
   const donutSegments =
     sbTotal > 0
       ? [
-          { key: 'paid', value: sb.paid, color: '#34d399' },
+          { key: 'paid', value: sb.paid, color: '#ff540d' },
           { key: 'pending', value: sb.pending, color: '#facc15' },
           { key: 'grace', value: sb.grace, color: '#ff942b' },
           { key: 'overdue', value: sb.overdue, color: '#f04438' },
@@ -151,9 +151,9 @@ function OwnerSummaryPage() {
           <div className="fc-card p-5">
             <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--fc-ink-soft)' }}>
               <span>Inside Now</span>
-              <Users className="h-3.5 w-3.5" style={{ color: 'var(--fc-paid)' }} />
+              <Users className="h-3.5 w-3.5" style={{ color: 'var(--fc-ink-soft)' }} />
             </div>
-            <p className="fc-display mt-2 text-3xl tabular-nums" style={{ color: 'var(--fc-paid)' }}>
+            <p className="fc-display mt-2 text-3xl tabular-nums">
               {d?.totalCheckinsToday ?? 0}
             </p>
           </div>
@@ -210,10 +210,10 @@ function OwnerSummaryPage() {
 
           <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/10">
             {dues.collectedPhp > 0 && (
-              <div style={{ width: `${collectedPct}%`, background: '#34d399' }} />
+              <div style={{ width: `${collectedPct}%`, background: '#ff540d' }} />
             )}
             {dues.pendingPhp > 0 && (
-              <div style={{ width: `${pendingPct}%`, background: '#ff942b' }} />
+              <div style={{ width: `${pendingPct}%`, background: '#facc15' }} />
             )}
             {dues.atRiskPhp > 0 && (
               <div style={{ width: `${atRiskPct}%`, background: '#f04438' }} />
@@ -223,7 +223,7 @@ function OwnerSummaryPage() {
           <div className="grid grid-cols-3 gap-4 text-xs">
             <div>
               <div className="flex items-center gap-1.5" style={{ color: 'var(--fc-ink-soft)' }}>
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="h-2 w-2 rounded-full bg-[#ff540d]" />
                 <span>Collected</span>
               </div>
               <p className="mt-1 font-semibold tabular-nums">{formatPhp(dues.collectedPhp)}</p>
@@ -358,7 +358,7 @@ function OwnerSummaryPage() {
               <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5" style={{ color: 'var(--fc-ink-soft)' }}>
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span className="h-2 w-2 rounded-full bg-[#ff540d]" />
                     Paid
                   </span>
                   <span className="font-semibold tabular-nums">{sb.paid}</span>

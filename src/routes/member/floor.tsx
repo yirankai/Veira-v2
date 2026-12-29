@@ -14,9 +14,9 @@ const CROWD_META = {
   quiet: {
     label: 'Quiet',
     hint: 'Racks & benches open',
-    color: '#34D399',
-    bg: 'rgba(52, 211, 153, 0.14)',
-    border: 'rgba(52, 211, 153, 0.35)',
+    color: '#FF540D',
+    bg: 'rgba(255, 84, 13, 0.14)',
+    border: 'rgba(255, 84, 13, 0.35)',
   },
   moderate: {
     label: 'Moderate',
