@@ -6,7 +6,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table'
-import { Button, Input } from '@heroui/react'
+import { Input } from '@heroui/react'
 import { Download, Search, Smartphone } from 'lucide-react'
 import { LivePassBadge } from '@/components/LivePassBadge'
 import { formatPhp, type FloorStanding } from '@/lib/standing'
@@ -48,7 +48,10 @@ export function MembersTable({
         accessorKey: 'memberCode',
         header: 'Code',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-300">
+          <span
+            className="font-mono text-xs whitespace-nowrap"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
             {info.getValue<string>()}
           </span>
         ),
@@ -57,11 +60,11 @@ export function MembersTable({
         accessorKey: 'fullName',
         header: 'Member',
         cell: ({ row }) => (
-          <div>
-            <div className="text-sm font-medium text-white">
+          <div className="min-w-[160px]">
+            <div className="text-sm font-medium whitespace-nowrap">
               {row.original.fullName}
             </div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] whitespace-nowrap" style={{ color: 'var(--fc-ink-soft)' }}>
               {row.original.planName} · {formatPhp(row.original.monthlyAmountPhp)}
             </div>
           </div>
@@ -81,7 +84,10 @@ export function MembersTable({
         accessorKey: 'paidThroughDate',
         header: 'Paid Through',
         cell: (info) => (
-          <span className="text-xs text-slate-300 tabular-nums">
+          <span
+            className="font-mono text-xs tabular-nums whitespace-nowrap"
+            style={{ color: 'var(--fc-ink-soft)' }}
+          >
             {info.getValue<string | null>() || 'Unpaid'}
           </span>
         ),
@@ -90,24 +96,34 @@ export function MembersTable({
         id: 'actions',
         header: 'Actions',
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 whitespace-nowrap">
             {row.original.deviceBoundAt && (
-              <Button
-                size="sm"
-                variant={row.original.deviceResetRequestedAt ? 'primary' : 'secondary'}
-                onPress={() => onApproveReset(row.original)}
+              <button
+                type="button"
+                onClick={() => onApproveReset(row.original)}
+                className={
+                  row.original.deviceResetRequestedAt
+                    ? 'fc-action-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]'
+                    : 'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium hover:opacity-80'
+                }
+                style={
+                  row.original.deviceResetRequestedAt
+                    ? undefined
+                    : { borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }
+                }
               >
-                <Smartphone className="mr-1 h-3 w-3" />
+                <Smartphone className="h-3 w-3" />
                 Reset Device
-              </Button>
+              </button>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onPress={() => onToggleFreeze(row.original)}
+            <button
+              type="button"
+              onClick={() => onToggleFreeze(row.original)}
+              className="rounded-lg border px-2.5 py-1 text-[11px] font-medium hover:opacity-80"
+              style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
             >
               {row.original.status === 'frozen' ? 'Unfreeze' : 'Freeze'}
-            </Button>
+            </button>
           </div>
         ),
       },
@@ -123,6 +139,8 @@ export function MembersTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
   })
+
+  const filteredRows = table.getRowModel().rows.map((r) => r.original)
 
   const exportCsv = () => {
     const header = [
@@ -162,33 +180,116 @@ export function MembersTable({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+    <div className="space-y-3.5">
+      <div className="flex items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+            style={{ color: 'var(--fc-ink-faint)' }}
+          />
           <Input
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search roster..."
-            className="w-full rounded-2xl border border-[var(--fc-rule)] bg-black/30 py-2 pl-9 pr-3 text-sm text-white"
+            className="w-full rounded-xl border border-[var(--fc-rule)] bg-[var(--fc-raised-solid)] py-2.5 pl-9 pr-3 text-sm text-[var(--fc-ink)] outline-none placeholder:text-[var(--fc-ink-faint)]"
           />
         </div>
 
-        <Button size="sm" variant="secondary" onPress={exportCsv}>
-          <Download className="mr-1.5 h-3.5 w-3.5" />
-          Export CSV
-        </Button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
+          style={{
+            borderColor: 'var(--fc-rule)',
+            background: 'var(--fc-raised-solid)',
+            color: 'var(--fc-ink)',
+          }}
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Export CSV</span>
+          <span className="sm:hidden">CSV</span>
+        </button>
       </div>
 
-      <div className="overflow-x-auto fc-card rounded-[24px]">
+      {/* Mobile stacked list (zero horizontal scroll) */}
+      <div className="fc-card fc-hairline-list overflow-hidden md:hidden">
+        {filteredRows.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fc-ink-soft)' }}>
+            No members matched.
+          </p>
+        ) : (
+          filteredRows.map((row) => (
+            <div key={row.membershipId} className="space-y-2 px-4 py-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{row.fullName}</p>
+                  <p className="font-mono text-[11px]" style={{ color: 'var(--fc-ink-soft)' }}>
+                    {row.memberCode}
+                  </p>
+                </div>
+                <LivePassBadge
+                  standing={row.standing}
+                  daysPastDue={row.daysPastDue}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate" style={{ color: 'var(--fc-ink-soft)' }}>
+                  {row.planName} · {formatPhp(row.monthlyAmountPhp)}
+                </span>
+                <span
+                  className="shrink-0 font-mono text-[11px] tabular-nums whitespace-nowrap"
+                  style={{ color: 'var(--fc-ink-soft)' }}
+                >
+                  {row.paidThroughDate || 'Unpaid'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                {row.deviceBoundAt && (
+                  <button
+                    type="button"
+                    onClick={() => onApproveReset(row)}
+                    className={
+                      row.deviceResetRequestedAt
+                        ? 'fc-action-btn inline-flex items-center gap-1 px-3 py-1.5 text-[11px]'
+                        : 'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium'
+                    }
+                    style={
+                      row.deviceResetRequestedAt
+                        ? undefined
+                        : { borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }
+                    }
+                  >
+                    <Smartphone className="h-3 w-3" />
+                    Reset Device
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onToggleFreeze(row)}
+                  className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium"
+                  style={{ borderColor: 'var(--fc-rule)', color: 'var(--fc-ink-soft)' }}
+                >
+                  {row.status === 'frozen' ? 'Unfreeze' : 'Freeze'}
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop crisp table */}
+      <div className="fc-card hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
             {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="border-b border-white/10 bg-white/[0.02]">
+              <tr key={hg.id} className="border-b" style={{ borderColor: 'var(--fc-rule)' }}>
                 {hg.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+                    className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap"
+                    style={{ color: 'var(--fc-ink-soft)' }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
@@ -196,9 +297,9 @@ export function MembersTable({
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="fc-hairline-list">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-white/[0.02]">
+              <tr key={row.id} className="transition-colors hover:bg-white/[0.02]">
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-3">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -210,7 +311,8 @@ export function MembersTable({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-8 text-center text-xs text-slate-400"
+                  className="px-4 py-8 text-center text-xs"
+                  style={{ color: 'var(--fc-ink-soft)' }}
                 >
                   No members matched.
                 </td>
