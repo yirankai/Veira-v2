@@ -5,7 +5,7 @@ import { Button } from '@heroui/react'
 import {
   Activity,
   AlertTriangle,
-  Receipt,
+  CreditCard,
   Settings,
   ShieldCheck,
   Users,
@@ -127,7 +127,7 @@ function OwnerSummaryPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/owner/payments">
               <Button size="sm" variant="primary">
-                <Receipt className="mr-1.5 h-3.5 w-3.5" />
+                <CreditCard className="mr-1.5 h-3.5 w-3.5" />
                 Verify Queue ({d?.pendingCount ?? 0})
               </Button>
             </Link>
@@ -161,7 +161,7 @@ function OwnerSummaryPage() {
           <div className="fc-card p-5">
             <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--fc-ink-soft)' }}>
               <span>Pending</span>
-              <Receipt className="h-3.5 w-3.5" style={{ color: 'var(--fc-pending-amt)' }} />
+              <CreditCard className="h-3.5 w-3.5" style={{ color: 'var(--fc-pending-amt)' }} />
             </div>
             <p className="fc-display mt-2 text-3xl tabular-nums" style={{ color: 'var(--fc-pending-amt)' }}>
               {formatPhp(d?.pendingTotalPhp ?? 0)}

@@ -10,7 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   QrCode,
-  Receipt,
+  CreditCard,
   Settings,
   UserCheck,
   Users,
@@ -55,7 +55,7 @@ function getNavItems(role: GymRole, gymSlug: string): NavItem[] {
   return [
     { to: '/owner', label: 'Owner', icon: LayoutDashboard },
     { to: '/staff', label: 'Floor', icon: Activity },
-    { to: '/owner/payments', label: 'Payments', icon: Receipt },
+    { to: '/owner/payments', label: 'Payments', icon: CreditCard },
     { to: '/owner/members', label: 'Members', icon: Users },
     { to: '/owner/settings', label: 'Settings', icon: Settings },
   ]

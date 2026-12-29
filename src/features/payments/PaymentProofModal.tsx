@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Modal, Button, Input, Label, TextField } from '@heroui/react'
-import { Receipt, Smartphone } from 'lucide-react'
+import { CreditCard, Smartphone } from 'lucide-react'
 import { submitPaymentProofFn } from './payments.functions'
 import { formatPhp } from '@/lib/standing'
 
@@ -62,7 +62,7 @@ export function PaymentProofModal({
           <Modal.Header>
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF540D]/15 text-[#FF942B] border border-[#FF942B]/30">
-                <Receipt className="h-5 w-5" />
+                <CreditCard className="h-5 w-5" />
               </div>
               <div>
                 <Modal.Heading className="text-base font-semibold">
