@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { VeiraLogo } from '@/components/VeiraLogo'
 import { getMeFn } from '@/features/onboarding/onboarding.functions'
@@ -41,6 +43,35 @@ const STEPS = [
 ] as const
 
 function LandingPage() {
+  // When launched from an iOS/Android Home Screen shortcut, refresh any persisted
+  // session client-side and return straight to the user's dashboard without forcing sign-in.
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    let cancelled = false
+    const supabase = createBrowserSupabase()
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled || !data.session) return
+      try {
+        const me = await getMeFn()
+        if (cancelled) return
+        if (me.needsOnboarding) {
+          window.location.replace('/onboarding')
+        } else if (me.role === 'owner') {
+          window.location.replace('/owner')
+        } else if (me.role === 'staff') {
+          window.location.replace('/staff')
+        } else {
+          window.location.replace('/member')
+        }
+      } catch {
+        // stay on landing if session is truly invalid
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-between px-6 py-10">
       <header className="flex items-center justify-between">

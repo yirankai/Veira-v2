@@ -1,6 +1,8 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { getCookies, setCookie } from '@tanstack/react-start/server'
 
+const PERSISTENT_COOKIE_MAX_AGE = 60 * 60 * 24 * 400 // 400 days
+
 /**
  * Per-request server Supabase client (never cached in module scope for Fluid Compute).
  */
@@ -28,7 +30,14 @@ export function createServerSupabase() {
         }>
       ) {
         for (const { name, value, options } of cookiesToSet) {
-          setCookie(name, value, options)
+          // Respect immediate cookie deletion (maxAge === 0 on sign out)
+          const isClearing = options.maxAge === 0
+          setCookie(name, value, {
+            ...options,
+            path: options.path || '/',
+            sameSite: options.sameSite || 'lax',
+            maxAge: isClearing ? 0 : Math.max(options.maxAge ?? 0, PERSISTENT_COOKIE_MAX_AGE),
+          })
         }
       },
     },

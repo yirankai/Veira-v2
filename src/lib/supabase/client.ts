@@ -1,5 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 
+const PERSISTENT_COOKIE_MAX_AGE = 60 * 60 * 24 * 400 // 400 days (browser max)
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -16,5 +18,15 @@ export function createBrowserSupabase() {
     )
   }
 
-  return createBrowserClient(url, key)
+  const isHttps =
+    typeof window !== 'undefined' && window.location.protocol === 'https:'
+
+  return createBrowserClient(url, key, {
+    cookieOptions: {
+      path: '/',
+      sameSite: 'lax',
+      maxAge: PERSISTENT_COOKIE_MAX_AGE,
+      secure: isHttps,
+    },
+  })
 }
