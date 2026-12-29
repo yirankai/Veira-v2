@@ -40,6 +40,7 @@ function getNavItems(role: GymRole, gymSlug: string): NavItem[] {
   if (role === 'member') {
     return [
       { to: '/member', label: 'Live Pass', icon: QrCode },
+      { to: '/member/floor', label: 'Floor', icon: Activity },
       { to: '/member/scan', label: 'Scan QR', icon: UserCheck },
     ]
   }
@@ -124,7 +125,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen" style={{ color: 'var(--fc-ink)' }}>
-      <header className="fc-nav sticky top-0 z-30 border-b">
+      <header className="fc-nav sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <VeiraLogo size={30} />

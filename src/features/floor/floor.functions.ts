@@ -214,3 +214,97 @@ export const pingMemberFn = createServerFn({ method: 'POST' })
       message,
     }
   })
+
+export interface MemberFloorPulse {
+  gymName: string
+  gymSlug: string
+  insideNow: number
+  crowdLevel: 'quiet' | 'moderate' | 'busy'
+  todayTotal: number
+  focusCounts: Record<WorkoutFocus, number>
+  taggedTotal: number
+  updatedAt: string
+}
+
+export const getMemberFloorPulseFn = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }): Promise<MemberFloorPulse> => {
+    const member = assertGymRole(context.membership, ['member', 'staff', 'owner'])
+    const admin = createAdminSupabase()
+    const now = new Date()
+    const nowIso = now.toISOString()
+
+    // Strict Asia/Manila midnight start for today's check-in count
+    const manilaDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now)
+    const manilaMidnightIso = `${manilaDateStr}T00:00:00+08:00`
+
+    // Strictly anonymous counts only — zero profiles, zero payment data, zero PII
+    const [{ data: activeRows, error: activeErr }, { count: todayCount }] = await Promise.all([
+      admin
+        .from('floor_checkins')
+        .select('id')
+        .eq('gym_id', member.gym_id)
+        .is('checked_out_at', null)
+        .gt('expires_at', nowIso),
+      admin
+        .from('floor_checkins')
+        .select('id', { count: 'exact', head: true })
+        .eq('gym_id', member.gym_id)
+        .gte('checked_in_at', manilaMidnightIso),
+    ])
+
+    if (activeErr) {
+      throw new Error(`Failed to load floor pulse: ${activeErr.message}`)
+    }
+
+    const activeIds = (activeRows ?? []).map((r) => r.id as string)
+    const focusCounts: Record<WorkoutFocus, number> = {
+      upper: 0,
+      lower: 0,
+      cardio: 0,
+      full_body: 0,
+    }
+    let taggedTotal = 0
+
+    if (activeIds.length > 0) {
+      const { data: focusLogs } = await admin
+        .from('audit_logs')
+        .select('target_id, metadata')
+        .eq('gym_id', member.gym_id)
+        .eq('action', 'checkin.qr')
+        .in('target_id', activeIds)
+
+      const seenCheckins = new Set<string>()
+      for (const log of focusLogs ?? []) {
+        const tid = log.target_id ? String(log.target_id) : null
+        if (!tid || seenCheckins.has(tid)) continue
+        const meta = log.metadata as Record<string, unknown> | null
+        const wf = meta?.workout_focus
+        if (wf === 'upper' || wf === 'lower' || wf === 'cardio' || wf === 'full_body') {
+          seenCheckins.add(tid)
+          focusCounts[wf] += 1
+          taggedTotal += 1
+        }
+      }
+    }
+
+    const insideNow = activeIds.length
+    const crowdLevel: MemberFloorPulse['crowdLevel'] =
+      insideNow >= 12 ? 'busy' : insideNow >= 5 ? 'moderate' : 'quiet'
+
+    return {
+      gymName: member.gyms.name,
+      gymSlug: member.gyms.slug,
+      insideNow,
+      crowdLevel,
+      todayTotal: todayCount ?? insideNow,
+      focusCounts,
+      taggedTotal,
+      updatedAt: nowIso,
+    }
+  })
